@@ -63,14 +63,42 @@ membuat link undangan per tamu + pesan WhatsApp siap kirim.
 - Feedback interaksi (hover/press) 150-250 ms
 - prefers-reduced-motion: ganti dengan crossfade sederhana
 
-## Aturan aset
-- Jangan menyalin ilustrasi dari situs referensi (rumah, pohon, bunga,
-  pasangan). Itu aset berlisensi milik desainernya
-- Tiru struktur, urutan, dan teknik animasi. Aset visual pakai placeholder
-  atau aset milik saya, simpan di /src/assets
-- Format gambar: WebP atau AVIF
+## Kebijakan aset
+- **Tidak ada ilustrasi atau foto orang/pasangan** di mana pun (cover,
+  profil, section ayat/"with love", dan lainnya). Ganti dengan ornamen
+  botani atau elemen dekoratif. Yang tampil hanya teks: nama panggilan dan
+  nama lengkap mempelai, serta "putra/putri ke-X dari Bapak ... & Ibu ..."
+- Urutan sumber aset: (1) aset gratis berlisensi jelas dari internet,
+  (2) buatan sendiri hanya jika terpaksa
+- Prioritas lisensi: CC0 / domain publik. Lisensi yang mewajibkan atribusi
+  hanya boleh dengan persetujuan saya, dan wajib dicatat serta dikredit di
+  footer
+- Sumber yang boleh dipertimbangkan: Wikimedia Commons (cek lisensi per
+  file), Met Museum Open Access, Smithsonian Open Access, Rijksmuseum,
+  Biodiversity Heritage Library, OpenClipart, SVG Repo (cek lisensi per
+  item), Openverse, Pixabay, Pexels, Unsplash. Baca halaman lisensinya,
+  jangan menebak
+- Dilarang: aset situs referensi, Google Images, Pinterest, situs dengan
+  lisensi tidak jelas, elemen yang terikat platform (Canva dan sejenisnya),
+  tier gratis yang mewajibkan atribusi tanpa persetujuan saya
+- Setiap aset non-buatan-sendiri dicatat di /docs/05-assets-license.md:
+  file, sumber (URL halaman aset), pembuat, lisensi (URL halaman lisensi),
+  tanggal diambil, modifikasi
+- Aset buatan sendiri juga dicatat beserta alasan kenapa tidak ada aset
+  gratis yang cocok
+- Jangan menginstal tool pengolah gambar (penghapus background dll.) tanpa
+  izin saya. Jika aset butuh pembersihan, laporkan dulu opsinya
+- Sebelum mencari aset, tulis /docs/06-asset-spec.md terlebih dahulu
+- Jika sebuah aset tidak bisa diunduh lewat tool saya, berikan daftar URL
+  dan folder tujuannya agar diunduh manual
+- Joglo: aset disediakan user. Selama belum ada, pakai placeholder
+  berlabel ukuran
+- Format gambar akhir: WebP atau AVIF (SVG untuk vektor). Tiru struktur,
+  urutan, dan teknik animasi referensi, jangan salin asetnya
 
 ## Data undangan
+- Data mempelai hanya teks: nama panggilan, nama lengkap, urutan anak,
+  nama ayah dan ibu. Tidak ada field gambar/foto mempelai
 - Semua teks yang bergantung pada data mempelai/acara memakai DATA DUMMY
   dulu: nama mempelai (panggilan dan lengkap), anak ke berapa dari siapa
   (nama orang tua), tanggal dan jam akad serta resepsi (semua sesi), nama

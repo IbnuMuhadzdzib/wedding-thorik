@@ -52,17 +52,27 @@ window.__mark = (k) => window.__perf.marks[k] = performance.now();
 
 ## Fase 1 — Font + Aset Placeholder
 
-**Tujuan:** tipografi & slot gambar siap, nol layout shift.
+**Tujuan:** tipografi siap dan slot gambar punya rasio final, nol layout shift.
 
-**File:** `src/styles/fonts.css`, `src/assets/fonts/`, `src/assets/placeholder/*` (WebP/SVG buatan sendiri), komponen `ImgFrame.vue`.
+**File:**
+- `src/assets/fonts/*.woff2` (self-host, subset Latin)
+- `src/styles/fonts.css` (`@font-face` + fallback metrik)
+- `src/styles/tokens.css` (variabel font memakai stack + fallback)
+- `src/components/ImgFrame.vue` (placeholder ber-`aspect-ratio`)
+- `src/utils/fonts.ts` (`waitForFonts(3000)`)
+- `index.html` (preload maksimal 2 woff2), `src/main.ts` (import fonts.css)
+- `src/views/HomeView.vue` (demo tipografi + ImgFrame)
+- `.gitignore` (`reference/verify`)
 
 **Kriteria selesai**
-- Font di-preload (`<link rel="preload">`) + `font-display: swap` dengan fallback metrik mirip
+- Font `woff2` self-host subset Latin, `font-display: swap`, **maksimal 2** `<link rel="preload">`
+- Fallback metrik (`size-adjust` / `ascent-override` / `descent-override` / `line-gap-override`) dihasilkan lewat tool (Capsize), bukan ditebak
+- `waitForFonts()` menunggu `document.fonts.ready` dengan batas ±3 s
+- `ImgFrame` merender placeholder berlabel dengan `aspect-ratio` final; tanpa reflow
 - CLS < 0.05 saat load (probe)
-- Semua gambar punya `width`/`height` eksplisit (tidak ada reflow)
 
-**Risiko:** fallback font beda metrik → CLS. Mitigasi: `size-adjust`/`ascent-override`.
-**Butuh dari user:** pilihan font (§02 Kandidat Font) + setuju placeholder dulu.
+**Risiko:** fallback beda metrik → CLS. Mitigasi: override metrik + preload 2 font terpenting.
+**Butuh dari user:** daftar font final (sudah disetujui) + setuju placeholder sementara.
 
 ---
 
@@ -70,32 +80,41 @@ window.__mark = (k) => window.__perf.marks[k] = performance.now();
 
 **Tujuan:** loader singkat yang menunggu decode, lalu cover statis yang rapi.
 
-**File:** `src/components/Loader.vue`, `src/components/Cover.vue`, `src/composables/useAssetReady.ts`.
+**Catatan komposisi (tanpa ilustrasi orang):** dua opsi komposisi dibuat sebagai placeholder agar bisa dipilih:
+- **Opsi A — Monogram di arch:** inisial mempelai (mis. "R & N") di dalam bentuk arch, aksen botani tipis.
+- **Opsi B — Rangkaian botani di arch:** arch berisi rangkaian botani tanpa gambar orang.
+
+Semua teks tetap tampil: nama panggilan & nama lengkap, "putra/putri ke-X dari Bapak ... & Ibu ...".
+
+**File:** `src/components/Loader.vue`, `src/components/Cover.vue`, `src/components/CoverArch.vue` (opsi komposisi), `src/composables/useAssetReady.ts`.
 
 **Kriteria selesai**
+- Loader tampil **minimal 0,6 s**, **maksimal menunggu 6 s**; hanya menunggu aset kritis (cover + layer sequence buka), sisanya lazy-load
 - Loader hilang **hanya setelah** aset kritis `decode()` selesai (bukti: log urutan)
 - Transisi loader→cover crossfade (opacity), **tidak** ada `display` pop
 - Tidak ada frame kosong; frame delta p95 ≤ 20 ms
 - Nama tamu dari `?to=` tampil via `{{ }}`, fallback "Bapak/Ibu/Saudara/i"; `URLSearchParams` dipakai
+- Dua opsi komposisi bisa dipilih (toggle)
 
-**Risiko:** decode lambat menahan tampil → batas waktu maksimum loader (mis. 4 s) lalu lanjut.
-**Butuh dari user:** konfirmasi durasi maksimum loader.
+**Risiko:** decode lambat menahan tampil → batas 6 s lalu lanjut.
+**Butuh dari user:** pilih opsi komposisi cover (A atau B).
 
 ---
 
 ## Fase 3 — Kupu-kupu (Aset Gerak)
 
-**Tujuan:** aset gerak mandiri sebelum dipakai di sequence.
+**Tujuan:** gerak kupu-kupu mandiri sebelum dipakai di sequence.
 
-**File:** `src/components/Butterfly.vue`, `src/assets/butterfly.svg`, `src/composables/useButterflies.ts`.
+**File:** `src/components/Butterfly.vue`, `src/composables/useButterflies.ts`, `src/assets/butterfly.svg` (sementara).
 
 **Kriteria selesai**
 - 4 instance mobile / 8 desktop (via breakpoint), jalur GSAP, kepakan CSS
 - Kepakan = CSS `transform` (rotateY/scale) `infinite` linear; jalur = GSAP `yoyo`
 - Frame delta p95 ≤ 20 ms saat semua kupu-kupu aktif bersamaan (uji beban)
+- Aset kupu-kupu final mengikuti **Kebijakan aset** (cari gratis dulu); SVG sementara hanya placeholder
 
 **Risiko:** terlalu banyak instance → drop. Mitigasi: batas jumlah + `will-change` sementara.
-**Butuh dari user:** bentuk/desain kupu-kupu (atau aku buat SVG netral untuk disetujui).
+**Butuh dari user:** — (aset menyusul di fase Sourcing).
 
 ---
 
@@ -119,7 +138,24 @@ window.__mark = (k) => window.__perf.marks[k] = performance.now();
 
 ---
 
-## Fase 5 — Musik
+## Fase 5 — Sourcing Aset (menggantikan placeholder)
+
+**Tujuan:** mengganti semua placeholder dengan aset asli sesuai `/docs/06-asset-spec.md`.
+
+**File:** pembaruan `src/assets/*` dan komponen yang memakainya, `/docs/05-assets-license.md`.
+
+**Kriteria selesai**
+- Setiap aset mengikuti **Kebijakan aset**: gratis berlisensi jelas (prioritas CC0/domain publik), dicatat di `/docs/05-assets-license.md`
+- Aset buatan sendiri hanya jika tidak ada yang cocok; alasannya dicatat
+- Aset yang tidak bisa diunduh lewat tool → dilaporkan sebagai daftar URL + folder tujuan
+- Gambar berformat WebP/AVIF (SVG untuk vektor); semua punya dimensi & `aspect-ratio` final
+
+**Risiko:** lisensi tidak jelas / aset butuh pembersihan → laporkan opsi dulu (jangan install tool tanpa izin).
+**Butuh dari user:** aset joglo (dari user) + persetujuan bila memakai lisensi ber-atribusi.
+
+---
+
+## Fase 6 — Musik
 
 **Tujuan:** audio mulai saat klik BUKA UNDANGAN + toggle.
 
@@ -135,7 +171,7 @@ window.__mark = (k) => window.__perf.marks[k] = performance.now();
 
 ---
 
-## Fase 6 — Section Isi + Reveal
+## Fase 7 — Section Isi + Reveal
 
 **Tujuan:** semua section isi (hero→closing) + reveal one-shot.
 
@@ -152,7 +188,7 @@ window.__mark = (k) => window.__perf.marks[k] = performance.now();
 
 ---
 
-## Fase 7 — /generator
+## Fase 8 — /generator
 
 **Tujuan:** buat link per tamu + pesan WhatsApp siap kirim.
 
@@ -168,7 +204,7 @@ window.__mark = (k) => window.__perf.marks[k] = performance.now();
 
 ---
 
-## Fase 8 — /api/comments
+## Fase 9 — /api/comments
 
 **Tujuan:** baca/tulis komentar ke Google Sheets via serverless.
 
@@ -185,7 +221,7 @@ window.__mark = (k) => window.__perf.marks[k] = performance.now();
 
 ---
 
-## Fase 9 — Layout Desktop
+## Fase 10 — Layout Desktop
 
 **Tujuan:** 2 kolom (panel dekor fixed + rel undangan ±400 px), setelah mobile selesai.
 
@@ -201,7 +237,7 @@ window.__mark = (k) => window.__perf.marks[k] = performance.now();
 
 ---
 
-## Fase 10 — Polish, Performa, QA, Deploy
+## Fase 11 — Polish, Performa, QA, Deploy
 
 **Tujuan:** hardening + rilis.
 
@@ -209,7 +245,7 @@ window.__mark = (k) => window.__perf.marks[k] = performance.now();
 - Lighthouse mobile: Performance ≥ 90 (target), LCP wajar, CLS < 0.05
 - Audit `prefers-reduced-motion` di semua animasi
 - Cek honeypot/rate-limit komentar; cek rewrite `vercel.json` (refresh route tidak 404)
-- Placeholder diganti aset asli (atau ditandai jelas masih dummy)
+- Tidak ada placeholder tersisa; jika masih ada, ditandai jelas sebagai dummy
 - Deploy Vercel sukses; cek di URL produksi
 
 **Risiko:** aset asli belum siap → rilis dengan placeholder yang ditandai.
@@ -221,4 +257,5 @@ window.__mark = (k) => window.__perf.marks[k] = performance.now();
 
 - **Kupu-kupu dipindah ke sebelum sequence buka:** sequence memakai kupu-kupu, jadi asetnya harus ada dulu.
 - **Musik dipisah jadi fase sendiri** (bukan digabung ke sequence buka): lebih kecil, mudah diverifikasi, dan bisa diuji dengan gesture klik terisolasi.
+- **Fase "Sourcing Aset" (Fase 5) disisipkan setelah sequence buka:** sequence & section dibangun dulu dengan placeholder (Fase 1–4), aset asli baru dicari/dipasang setelah struktur & gerak terbukti. Menggantikan rencana lama yang menaruh aset di Fase 1.
 - Sisanya mengikuti usulan awal.

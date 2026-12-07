@@ -65,13 +65,16 @@ interface Invitation { weddingDateISO: string; hashtag: string; groom: Person; b
 
 ## Aset yang harus diganti (bukan teks)
 
-| Aset | Lokasi (rencana) | Catatan |
+> **Tidak ada gambar/foto orang atau pasangan** (keputusan 14). Profil mempelai hanya teks.
+
+| Aset | Lokasi (rencana) | Sumber |
 |---|---|---|
-| Foto/ilustrasi mempelai | `src/assets/placeholder/` → nanti `src/assets/photos/` | placeholder dulu |
-| Ornamen bunga/daun | `src/assets/placeholder/` | buatan sendiri / milik user |
-| Ilustrasi kupu-kupu | `src/assets/butterfly.svg` | buatan sendiri |
-| Joglo / latar sequence | `src/assets/placeholder/` | buatan sendiri |
-| Audio | `src/assets/audio/` | milik user / bebas royalti |
+| Ornamen botani (arch cover, divider, buket) | `src/assets/` | dicari (gratis, lisensi jelas) |
+| Kupu-kupu | `src/assets/` | dicari dulu; buat sendiri hanya jika terpaksa |
+| Joglo / latar sequence | `src/assets/` | **dari user** (placeholder berlabel ukuran sampai ada) |
+| Audio musik | `src/assets/audio/` | milik user / bebas royalti |
+
+Detail spesifikasi tiap layer: `/docs/06-asset-spec.md`. Pencatatan lisensi: `/docs/05-assets-license.md`.
 
 ## Catatan
 

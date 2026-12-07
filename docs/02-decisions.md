@@ -6,8 +6,8 @@
 |---|---|---|---|
 | 1 | Preload | **Loader singkat** yang menunggu aset benar-benar ter-decode. Bagian "wow" ditaruh di sequence setelah klik, bukan di loader | Referensi hanya layar putih pasif; loader singkat mencegah "pop", sementara dampak sinematik lebih terasa saat membuka |
 | 2 | Jeda setelah buka | Jeda montase 9 detik referensi **diganti sequence buatan sendiri ±4–5 detik**: pohon/daun membuka → joglo muncul → kupu-kupu masuk. Setelah itu konten langsung bisa di-scroll | 9 detik terlalu lama dan bergantung video berlisensi; sequence sendiri lebih terkontrol dan bisa di-skip |
-| 3 | Kupu-kupu | **Aset SVG buatan sendiri**, **4 di mobile** dan **8 di desktop**. Kepakan sayap via CSS, jalur terbang via GSAP | Referensi menyembunyikan kupu-kupu di dalam video (tidak bisa dipakai); jumlah dibatasi agar 60 fps aman |
-| 4 | Gambar | **Placeholder dulu**, aset asli menyusul | Aset referensi berlisensi; fokus dulu ke struktur & gerak |
+| 3 | Kupu-kupu | **Cari aset gratis berlisensi jelas lebih dulu** (mis. OpenClipart / SVG Repo / Wikimedia / Openverse); **SVG buatan sendiri hanya jika terpaksa** (tidak ada yang cocok / layer tak bisa didapat, alasannya dicatat). **4 di mobile**, **8 di desktop**. Kepakan sayap via CSS, jalur terbang via GSAP | Referensi menyembunyikan kupu-kupu di dalam video (tidak bisa dipakai); jumlah dibatasi agar 60 fps aman |
+| 4 | Gambar | **Aset gratis dari internet berlisensi jelas** (sesuai `/docs/06-asset-spec.md`); **joglo dari user** (placeholder berlabel ukuran sampai aslinya ada). Placeholder dulu untuk sisanya | Aset referensi berlisensi; fokus dulu ke struktur & gerak |
 | 5 | Musik | Mulai saat klik **BUKA UNDANGAN**; file milik user atau bebas royalti + tombol toggle | Sesuai perilaku referensi dan aturan autoplay browser |
 | 6 | Desktop | Layout **2 kolom** (panel dekor fixed + rel undangan ±400 px), dikerjakan **setelah mobile selesai** | Meniru struktur referensi tanpa menahan progres mobile |
 | 7 | Reveal | Dipercepat **±1,2 s**, **one-shot** | Referensi 2 s terasa lambat/kaku |
@@ -17,6 +17,8 @@
 | 11 | Library | **GSAP: ya.** **Lottie: tidak** (untuk sekarang). Library lain wajib izin | GSAP sudah di stack; Lottie menambah berat untuk sekadar burung |
 | 12 | Font | **Google Fonts**. **Pinyon Script** dan **Cormorant Infant** boleh langsung. Kandidat pengganti giava & ginger → lihat §Kandidat Font | Font referensi berlisensi; Google Fonts aman & gratis |
 | 13 | Data | Semua teks data undangan = **data dummy** dari satu file `src/data/invitation.ts`; tanggal dari **satu nilai ISO**; **tidak ada** data referensi yang disalin | Mencegah kebocoran data orang sungguhan & memudahkan penggantian |
+| 14 | Orang dalam visual | **Tidak ada ilustrasi atau foto orang/pasangan** di mana pun (cover, profil, ayat/"with love", dsb.). Diganti ornamen botani/dekoratif. Profil mempelai hanya teks: nama panggilan, nama lengkap, urutan anak, nama orang tua | Menghindari aset berlisensi & soal privasi; menghormati identitas orang nyata |
+| 15 | Sourcing aset | Ikuti **Kebijakan aset** di AGENTS.md: urutan (1) aset gratis berlisensi jelas, (2) buatan sendiri hanya jika terpaksa. Prioritas **CC0/domain publik**; lisensi ber-atribusi hanya dengan izin dan dikredit di footer. Semua aset dicatat di `/docs/05-assets-license.md`; spesifikasi ditulis di `/docs/06-asset-spec.md` **sebelum** mencari | Kepatuhan lisensi & ketertelusuran aset |
 
 ---
 
