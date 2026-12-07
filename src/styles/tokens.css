@@ -17,10 +17,11 @@
   --gradient-button: linear-gradient(225deg, var(--color-maroon) 0%, var(--color-maroon-light) 100%);
   --gradient-card: radial-gradient(var(--color-blush) 0%, var(--color-maroon-light) 100%);
 
-  /* Typography (giava -> Playfair Display, ginger -> Marcellus; see docs/02-decisions.md) */
-  --font-display: "Playfair Display", Georgia, serif; /* couple names */
-  --font-accent: "Marcellus", Georgia, serif;         /* accent headings */
-  --font-script: "Pinyon Script", cursive;            /* event titles */
-  --font-serif: "Cormorant Infant", Georgia, serif;   /* dates */
-  --font-body: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Typography (giava -> Playfair Display, ginger -> Marcellus; see docs/02-decisions.md).
+     "… Fallback" faces provide metric overrides; see src/styles/fonts.css. */
+  --font-display: "Playfair Display", "Playfair Display Fallback", "Times New Roman", serif; /* couple names */
+  --font-accent: Marcellus, "Marcellus Fallback", "Times New Roman", serif;                 /* accent headings */
+  --font-script: "Pinyon Script", "Pinyon Script Fallback", "Times New Roman", cursive;    /* event titles */
+  --font-serif: "Cormorant Infant", "Cormorant Infant Fallback", "Times New Roman", serif; /* dates */
+  --font-body: Poppins, "Poppins Fallback", Arial, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }

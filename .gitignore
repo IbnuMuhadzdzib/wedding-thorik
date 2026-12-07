@@ -11,6 +11,7 @@ dist-ssr
 
 # Playwright MCP artifacts
 .playwright-mcp
+reference/verify
 
 # Logs
 *.log
