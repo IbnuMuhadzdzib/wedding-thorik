@@ -1,20 +1,24 @@
 /**
- * Open-sequence configuration (Fase 4).
+ * Open-sequence configuration (Fase 4 / Fase 5).
  *
  * Everything about the opening choreography lives here: which decorative layers exist,
  * where they sit (size/position/z-order per docs/06-asset-spec.md), and the from/to
  * state, timing and ease of every animated layer. The master timeline is built from this
- * file, so swapping placeholders for real assets in the Sourcing phase = change `src` and
- * a few numbers, never the animation code.
+ * file; the assets are processed WebP from src/assets/scene (see scripts/assets.config.mjs).
  *
- * Placeholder assets are temporary (see docs/05-assets-license.md).
+ * Grading is baked into the files — no CSS filters here.
  */
 
-import bloomPlaceholder from '../assets/placeholders/bloom.svg'
-import foliageLeftPlaceholder from '../assets/placeholders/foliage-left.svg'
-import foliageRightPlaceholder from '../assets/placeholders/foliage-right.svg'
-import jogloPlaceholder from '../assets/placeholders/joglo.svg'
-import treePlaceholder from '../assets/placeholders/tree.svg'
+import bloomLeft from '../assets/scene/flower-1.webp'
+import bloomCenter from '../assets/scene/flower-2.webp'
+import bloomRight from '../assets/scene/flower-3.webp'
+import jogloScene from '../assets/scene/joglo.webp'
+import farTree2 from '../assets/scene/tree-2.webp'
+import farTree3 from '../assets/scene/tree-3.webp'
+import midTree5 from '../assets/scene/tree-5.webp'
+import midTree6 from '../assets/scene/tree-6.webp'
+import midTree7 from '../assets/scene/tree-7.webp'
+import banana from '../assets/scene/tree-8.webp'
 
 /** Only transform + opacity are allowed (AGENTS.md -> "Prinsip gerak"). */
 export interface MotionState {
@@ -27,54 +31,65 @@ export interface MotionState {
   opacity?: number
 }
 
-/** A rendered decorative layer (placeholder DOM). */
+/** A persistent decorative layer. */
 export interface DecorItem {
   /** Unique DOM id (name). */
   id: string
-  /** Shared selector id used by the timeline, e.g. all growth items use "growth". */
+  /** Shared selector id used by the timeline, e.g. all mid trees use "mid". */
   seqId: string
   src: string
-  /** Inline CSS (camelCase keys), including size and position. */
+  /** Wrapper CSS (camelCase keys): size + position. */
   style: Record<string, string>
   zIndex: number
+  /** GSAP transform-origin on the wrapper (growth/scale). */
   transformOrigin: string
+  /** Static transform on the inner image (mirror/rotation variation). */
+  imgTransform?: string
 }
 
 /** One animated layer: from/to state + timing, targeting `[data-seq="id"]`. */
 export interface SequenceLayer {
-  /** Selector animated by this layer. */
   target: string
   from: MotionState
   to: MotionState
   startS: number
   durationS: number
   ease: string
-  /** Element-to-element delay for multi-element targets. */
   staggerS?: number
 }
 
 export interface OpenSequenceConfig {
-  /** Total time from click until the content is interactive (s). */
   durationS: number
-  /** Timeline time (s) when the scroll lock is released and focus moves to the hero. */
   revealAtS: number
-  /** Butterfly hand-off time (s): the field's fly-in timeline is added here. */
   butterfliesAtS: number
   skip: {
     showAtS: number
     timeScaleTo: number
     timeScaleDurationS: number
   }
-  /** Persistent scene (stays mounted after the sequence). */
-  scene: {
-    joglo: DecorItem
-    growth: DecorItem[]
-  }
-  /** Transition overlay (unmounted when the sequence completes). */
-  foliage: DecorItem[]
-  /** Animated layers, built into the master timeline. */
+  /** Persistent scene layers (z 0..16), rendered by SceneBackground. */
+  scene: DecorItem[]
+  /** Animated layers built into the master timeline. */
   layers: SequenceLayer[]
 }
+
+/**
+ * Assets the loader must decode before releasing (all scene layers).
+ * Total payload is ~0.84 MB — under the 1.5 MB budget — so nothing is left to
+ * lazy-load; every layer is decoded before the cover appears (no pop-in).
+ */
+export const criticalAssets: string[] = [
+  jogloScene,
+  farTree2,
+  farTree3,
+  midTree5,
+  midTree6,
+  midTree7,
+  banana,
+  bloomLeft,
+  bloomCenter,
+  bloomRight,
+]
 
 export const openSequence: OpenSequenceConfig = {
   durationS: 5,
@@ -87,85 +102,112 @@ export const openSequence: OpenSequenceConfig = {
     timeScaleDurationS: 0.5,
   },
 
-  scene: {
-    // A1 Joglo — z 0 per docs/06-asset-spec.md. [USER] asset later; placeholder now.
-    joglo: {
+  scene: [
+    // Far trees (tree-2, tree-3) — behind the joglo, z 0.
+    {
+      id: 'far-left',
+      seqId: 'far',
+      src: farTree2,
+      style: { left: '3%', bottom: '34%', width: 'min(30vw, 160px)' },
+      zIndex: 0,
+      transformOrigin: '50% 60%',
+    },
+    {
+      id: 'far-right',
+      seqId: 'far',
+      src: farTree3,
+      // Mirrored for variety.
+      style: { right: '3%', bottom: '32%', width: 'min(32vw, 170px)' },
+      zIndex: 0,
+      transformOrigin: '50% 60%',
+      imgTransform: 'scaleX(-1)',
+    },
+
+    // Joglo — z 2 (in front of the far trees).
+    {
       id: 'joglo',
       seqId: 'scene',
-      src: jogloPlaceholder,
-      style: {
-        position: 'absolute',
-        top: '0',
-        left: '0',
-        width: '100%',
-        height: '100%',
-        objectFit: 'cover',
-      },
-      zIndex: 0,
-      transformOrigin: '50% 55%',
+      src: jogloScene,
+      style: { left: '-24%', bottom: '-1%', width: '148%' },
+      zIndex: 2,
+      transformOrigin: '50% 60%',
     },
-    // Midground trees/blooms — z 10. Grow up with transform-origin at the base.
-    growth: [
-      {
-        id: 'growth-tree-left',
-        seqId: 'growth',
-        src: treePlaceholder,
-        style: { position: 'absolute', left: '-4%', bottom: '0', width: '46vw', height: '70vh', objectFit: 'contain' },
-        zIndex: 10,
-        transformOrigin: '50% 100%',
-      },
-      {
-        id: 'growth-tree-mid',
-        seqId: 'growth',
-        src: treePlaceholder,
-        style: { position: 'absolute', left: '30%', bottom: '0', width: '34vw', height: '52vh', objectFit: 'contain' },
-        zIndex: 10,
-        transformOrigin: '50% 100%',
-      },
-      {
-        id: 'growth-tree-right',
-        seqId: 'growth',
-        src: treePlaceholder,
-        style: { position: 'absolute', right: '-6%', bottom: '0', width: '44vw', height: '66vh', objectFit: 'contain' },
-        zIndex: 10,
-        transformOrigin: '50% 100%',
-      },
-      {
-        id: 'growth-bloom-left',
-        seqId: 'growth',
-        src: bloomPlaceholder,
-        style: { position: 'absolute', left: '16%', bottom: '14%', width: '20vw' },
-        zIndex: 10,
-        transformOrigin: '50% 100%',
-      },
-      {
-        id: 'growth-bloom-right',
-        seqId: 'growth',
-        src: bloomPlaceholder,
-        style: { position: 'absolute', right: '14%', bottom: '12%', width: '17vw' },
-        zIndex: 10,
-        transformOrigin: '50% 100%',
-      },
-    ],
-  },
 
-  // A3/A4 foliage — z 20. Cover the viewport, then open outward.
-  foliage: [
+    // Mid trees (tree-5/6/7) — left/right, z 10. 350px sources shown small (<=175px).
     {
-      id: 'foliage-left',
-      seqId: 'foliage-left',
-      src: foliageLeftPlaceholder,
-      style: { position: 'fixed', top: '0', left: '0', width: '72vw', height: '100vh', objectFit: 'cover' },
-      zIndex: 20,
-      transformOrigin: '0% 50%',
+      id: 'mid-left',
+      seqId: 'mid',
+      src: midTree5,
+      style: { left: '7%', bottom: '7%', width: 'min(26vw, 105px)' },
+      zIndex: 10,
+      transformOrigin: '50% 100%',
     },
     {
-      id: 'foliage-right',
-      seqId: 'foliage-right',
-      src: foliageRightPlaceholder,
-      style: { position: 'fixed', top: '0', right: '0', width: '72vw', height: '100vh', objectFit: 'cover' },
-      zIndex: 20,
-      transformOrigin: '100% 50%',
+      id: 'mid-right',
+      seqId: 'mid',
+      src: midTree6,
+      style: { right: '7%', bottom: '7%', width: 'min(26vw, 105px)' },
+      zIndex: 10,
+      transformOrigin: '50% 100%',
+      imgTransform: 'scaleX(-1)',
+    },
+    {
+      id: 'mid-center',
+      seqId: 'mid',
+      src: midTree7,
+      style: { left: '30%', bottom: '3%', width: 'min(27vw, 108px)' },
+      zIndex: 10,
+      transformOrigin: '50% 100%',
+      imgTransform: 'rotate(3deg)',
+    },
+
+    // Banana (tree-8) — front, left/right, z 14.
+    {
+      id: 'banana-left',
+      seqId: 'banana',
+      src: banana,
+      style: { left: '-15%', bottom: '0', width: 'min(46vw, 215px)' },
+      zIndex: 14,
+      transformOrigin: '50% 100%',
+      imgTransform: 'rotate(-3deg)',
+    },
+    {
+      id: 'banana-right',
+      seqId: 'banana',
+      src: banana,
+      style: { right: '-15%', bottom: '0', width: 'min(46vw, 215px)' },
+      zIndex: 14,
+      transformOrigin: '50% 100%',
+      imgTransform: 'scaleX(-1) rotate(-2deg)',
+    },
+
+    // Flowers (flower-1/2/3) — front, along the bottom, z 16 (cover the joglo edge).
+    {
+      id: 'bloom-left',
+      seqId: 'flowers',
+      src: bloomLeft,
+      style: { left: '2%', bottom: '-5%', width: 'min(24vw, 150px)' },
+      zIndex: 16,
+      transformOrigin: '50% 100%',
+      imgTransform: 'rotate(-6deg)',
+    },
+    {
+      id: 'bloom-center',
+      seqId: 'flowers',
+      src: bloomCenter,
+      style: { left: '39%', bottom: '-4%', width: 'min(22vw, 135px)' },
+      zIndex: 16,
+      transformOrigin: '50% 100%',
+      imgTransform: 'rotate(4deg)',
+    },
+    {
+      id: 'bloom-right',
+      seqId: 'flowers',
+      src: bloomRight,
+      style: { right: '2%', bottom: '-6%', width: 'min(25vw, 155px)' },
+      zIndex: 16,
+      transformOrigin: '50% 100%',
+      imgTransform: 'scaleX(-1) rotate(5deg)',
     },
   ],
 
@@ -188,34 +230,48 @@ export const openSequence: OpenSequenceConfig = {
       durationS: 3,
       ease: 'power1.inOut',
     },
-    // 0.2–2.4s: foliage curtains open outward (overlaps the joglo move).
+    // 0.4–2.0s: far, foggy trees fade in behind the joglo.
     {
-      target: '[data-seq="foliage-left"]',
-      from: { xPercent: 0, scale: 1 },
-      to: { xPercent: -125, scale: 1.2 },
-      startS: 0.2,
-      durationS: 2.2,
-      ease: 'power3.inOut',
+      target: '[data-seq="far"]',
+      from: { opacity: 0, scale: 1.06 },
+      to: { opacity: 1, scale: 1 },
+      startS: 0.4,
+      durationS: 1.6,
+      ease: 'power2.out',
+      staggerS: 0.15,
     },
+    // 0.8–2.6s: mid trees grow up from the ground, staggered.
     {
-      target: '[data-seq="foliage-right"]',
-      from: { xPercent: 0, scale: 1 },
-      to: { xPercent: 125, scale: 1.2 },
-      startS: 0.2,
-      durationS: 2.2,
-      ease: 'power3.inOut',
-    },
-    // 1.0–3.4s: trees and blooms grow in, staggered.
-    {
-      target: '[data-seq="growth"]',
+      target: '[data-seq="mid"]',
       from: { scale: 0.6, opacity: 0 },
       to: { scale: 1, opacity: 1 },
-      startS: 1,
-      durationS: 1.6,
+      startS: 0.8,
+      durationS: 1.8,
+      ease: 'power2.out',
+      staggerS: 0.14,
+    },
+    // 1.0–2.8s: banana plants grow up at the front sides.
+    {
+      target: '[data-seq="banana"]',
+      from: { scale: 0.66, opacity: 0 },
+      to: { scale: 1, opacity: 1 },
+      startS: 1.0,
+      durationS: 1.8,
+      ease: 'power2.out',
+      staggerS: 0.1,
+    },
+    // 1.4–3.2s: flowers grow along the bottom, staggered.
+    {
+      target: '[data-seq="flowers"]',
+      from: { scale: 0.5, opacity: 0 },
+      to: { scale: 1, opacity: 1 },
+      startS: 1.4,
+      durationS: 1.8,
       ease: 'power2.out',
       staggerS: 0.12,
     },
-    // 3.2–4.4s: content fades in (behind the hero text stagger).
+    // 2.6–4.36s is the butterflies' fly-in (added from ButterflyField).
+    // 3.2–4.4s: content fades in.
     {
       target: '[data-seq="content"]',
       from: { opacity: 0 },
@@ -224,7 +280,7 @@ export const openSequence: OpenSequenceConfig = {
       durationS: 1.2,
       ease: 'power2.out',
     },
-    // 3.4–4.6s: hero text (eyebrow, names, date, note) enters with a stagger.
+    // 3.4–4.66s: hero text enters with a stagger.
     {
       target: '[data-seq="content"] .content__hero > *',
       from: { opacity: 0, y: 24 },

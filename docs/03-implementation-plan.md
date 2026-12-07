@@ -154,6 +154,8 @@ Semua teks tetap tampil: nama panggilan & nama lengkap, "putra/putri ke-X dari B
 **Risiko:** lisensi tidak jelas / aset butuh pembersihan → laporkan opsi dulu (jangan install tool tanpa izin).
 **Butuh dari user:** aset joglo (dari user) + persetujuan bila memakai lisensi ber-atribusi.
 
+**Status (sudah dikerjakan):** aset scene (joglo, pohon, pisang, bunga) dipasang dari `assets-source/` lewat pipeline `npm run assets:process` (sharp, devDependency). Empat aset masih ber-watermark → `licenseCleared: false`, diblokir `npm run check:assets`. Aset cover/section (A2, A5, A7, A8, A11) menyusul di fasenya masing-masing. Rincian: `/docs/05-assets-license.md`.
+
 ---
 
 ## Fase 6 — Musik

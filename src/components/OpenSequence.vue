@@ -3,7 +3,6 @@ import { gsap } from 'gsap'
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 
 import Cover from './Cover.vue'
-import DecorLayer from './DecorLayer.vue'
 import { buildOpenTimeline, buildReducedTimeline } from '../animations/openTimeline'
 import { openSequence as config } from '../config/openSequence'
 
@@ -37,8 +36,6 @@ const devDuration = ref(0)
 const devRate = ref(1)
 
 let onVisibilityChange: (() => void) | null = null
-
-const foliage = config.foliage
 
 function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -157,10 +154,6 @@ onBeforeUnmount(() => {
     :class="{ 'is-dismissed': started }"
     @open="handleStart"
   />
-
-  <template v-if="!reduced">
-    <DecorLayer v-for="item in foliage" :key="item.id" :item="item" />
-  </template>
 
   <Transition name="skip-fade">
     <button

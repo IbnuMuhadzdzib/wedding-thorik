@@ -19,16 +19,61 @@ Semua font di-host sendiri (`src/assets/fonts/`), subset **Latin**, diambil dari
 - Halaman lisensi teks: https://openfontlicense.org/
 - Atribusi tidak diwajibkan OFL, tetapi tetap dicatat di sini dan boleh dikredit di footer bila diinginkan.
 
-## Aset gambar
+## Aset gambar (Fase 5 — intake)
 
-_Belum ada._ Pencarian & unduhan aset gambar belum dilakukan (Fase Sourcing, setelah sequence buka). Spesifikasi aset: `/docs/06-asset-spec.md`.
+File mentah diterima di `assets-source/` (git-ignored). **Sumber dan lisensi belum diisi dan belum dicek** untuk semua file — status di bawah adalah apa adanya sampai kamu mengisi.
+
+Alur: `assets-source/` → `scripts/assets.config.mjs` (ukuran target, grading, pembersihan alpha, flag lisensi) → `npm run assets:process` → `src/assets/scene/*.webp` (ikut ter-commit). Grading **dibekukan sekali** ke file; tidak ada filter CSS saat animasi.
+
+### Tabel audit sumber
+
+| File sumber | Dimensi | Alpha | Catatan hasil audit | Status lisensi |
+|---|---|---|---|---|
+| `joglo.png` | 735×410 | ya | Foto joglo (disediakan user). Tidak ada orang. **Resolusi jauh di bawah spesifikasi** (min. 2000×1200) → tampak lembut di layar DPR tinggi. Tepi bawah hard-cut → fade statis 8% dibekukan saat proses. | sumber: belum diisi user · **belum dicek** |
+| `tree-2.png` | 1400×2187 | ya | Pohon hijau dengan bintik bunga magenta (dibuat abu-abu saat grading). Batang terpotong datar → fade bawah 12%. Tidak ada watermark terlihat. | sumber: belum diisi user · **belum dicek** |
+| `tree-3.png` | 1920×1920 | ya | Bonsai. **Ada watermark "Vecteezy" (diagonal, berulang) yang cukup terlihat** — ditemukan saat audit, tidak ada di daftar awal. | sumber: belum diisi user · **belum dicek** · **watermark** |
+| `tree-5.webp` | 350×350 | ya | Pohon berbunga pink, bersih. Ditampilkan kecil (≤105 px CSS). | sumber: belum diisi user · **belum dicek** |
+| `tree-6.webp` | 350×350 | ya | Pohon tembaga + gundukan tanah dicat di bawah batang (dipotong 12% saat proses). | sumber: belum diisi user · **belum dicek** |
+| `tree-7.webp` | 350×350 | ya | Pohon ungu, bersih. Di-rotasi hue → maroon. | sumber: belum diisi user · **belum dicek** |
+| `tree-8.png` | 1100×1100 | ya | Pisang. **Watermark Vecteezy** (disengaja tidak dihapus, sesuai instruksi). | sumber: belum diisi user · **belum dicek** · **watermark** |
+| `flower-1.png` | 1026×1943 | ya | Mawar merah, bersih. | sumber: belum diisi user · **belum dicek** |
+| `flower-2.webp` | 980×980 | ya | Kembang sepatu pink. **Watermark Vecteezy**. | sumber: belum diisi user · **belum dicek** · **watermark** |
+| `flower-3.png` | 2500×2500 | ya | Bunga ungu (2500², 6,25 MP — di-resize ke 700 px). **Watermark Vecteezy**. | sumber: belum diisi user · **belum dicek** · **watermark** |
+| `tree-1.png` | 360×360 | ya | **Cadangan**, tidak dipakai. Bersih. | sumber: belum diisi user · **belum dicek** |
+| `tree-4.png` | 360×360 | ya | **Tidak dipakai** (ada ayunan). Bersih. | sumber: belum diisi user · **belum dicek** |
+
+### Aset terpakai (output produksi)
+
+`npm run assets:process` menghasil­kan `src/assets/scene/*.webp`. Rincian resep ada di `scripts/assets.config.mjs`.
+
+| ID | Output | Ukuran | MP | Grading / perbaikan | Dipakai sebagai | `licenseCleared` |
+|---|---|---|---|---|---|---|
+| `tree-2` | `tree-2.webp` | 576×900 | 0,52 | sat 0,18 · tint `#cfd2bd` 32% · fade bawah 12% | pohon jauh kiri (z 0) | ✅ |
+| `tree-3` | `tree-3.webp` | 900×900 | 0,81 | sat 0,18 · tint `#cfd2bd` 32% · fade bawah 10% · alpha ≤10 → 0 | pohon jauh kanan, dicermin (z 0) | ❌ watermark |
+| `tree-5` | `tree-5.webp` | 350×350 | 0,12 | hue +8 · sat 0,88 | pohon tengah kiri (z 10) | ✅ |
+| `tree-6` | `tree-6.webp` | 350×308 | 0,11 | hue −12 · brightness 0,78 · crop bawah 12% · fade 6% | pohon tengah kanan, dicermin (z 10) | ✅ |
+| `tree-7` | `tree-7.webp` | 350×350 | 0,12 | hue +70 · brightness 0,80 | pohon tengah, hue maroon (z 10) | ✅ |
+| `tree-8` | `tree-8.webp` | 1100×1100 | 1,21 | sat 0,38 · tint sage 22% | pisang depan kiri & kanan, dicermin (z 14) | ❌ watermark |
+| `flower-1` | `flower-1.webp` | 370×700 | 0,26 | brightness 0,62 · sat 0,90 | mawar depan kiri (z 16) | ✅ |
+| `flower-2` | `flower-2.webp` | 700×700 | 0,49 | brightness 0,96 | bunga depan tengah (z 16) | ❌ watermark |
+| `flower-3` | `flower-3.webp` | 700×700 | 0,49 | hue +62 (ungu → rose) | bunga depan kanan, dicermin (z 16) | ❌ watermark |
+| `joglo` | `joglo.webp` | 735×410 | 0,30 | fade bawah 8% (tepi keras) · tanpa perubahan warna | background utama (z 2) | ✅ |
+
+- Total payload scene **837 KB** (semua layer di-decode sebelum cover tampil), decode total **≈17 MB**, layer terbesar **1,21 MP** — di bawah batas 4 MP / ±60 MB.
+- Gate deploy: `npm run check:assets` **gagal (exit 1)** selama masih ada 4 aset ber-watermark di atas.
+
+### Yang masih dibutuhkan dari user
+
+1. **Sumber + lisensi tiap file** (URL halaman aset, pembuat, URL lisensi, tanggal ambil) — atau konfirmasi bahwa file milikmu sendiri.
+2. **Pengganti bersih (tanpa watermark)** untuk `tree-3`, `tree-8`, `flower-2`, `flower-3`.
+3. **Joglo resolusi tinggi** (min. 2000×1200, ideal 2560×1440; plus crop potret jika ada) — file sekarang hanya 735×410.
+4. Konfirmasi apakah `tree-5/6/7` (350 px, preview kecil) memang aset final atau akan diganti versi besar.
 
 ## Aset buatan sendiri
 
 | Aset | Alasan buatan sendiri |
 |---|---|
 | Placeholder `ImgFrame` | Sementara untuk verifikasi layout; bukan aset final, tidak perlu sumber |
-| `src/assets/butterfly.svg` | **Placeholder sementara** (Fase 3), kupu-kupu netral digambar sendiri; **akan diganti di Fase 5 (Sourcing Aset)** dengan aset gratis berlisensi jelas (A10 di `/docs/06-asset-spec.md`). Bukan aset final, belum dicari/diunduh. |
-| `src/assets/placeholders/joglo.svg` | **Placeholder sementara** (Fase 4) untuk A1 Joglo — siluet joglo sederhana agar koreografi bisa dinilai. Aset asli **disediakan user** dan dipasang di Fase 5. Bukan aset final. |
-| `src/assets/placeholders/foliage-left.svg`, `foliage-right.svg` | **Placeholder sementara** (Fase 4) untuk A3/A4 foliage — siluet daun organik. Diganti aset gratis berlisensi jelas di Fase 5. |
-| `src/assets/placeholders/tree.svg`, `bloom.svg` | **Placeholder sementara** (Fase 4) untuk elemen "tumbuh" (pohon/bunga) di midground. Diganti di Fase 5. |
+| `src/assets/butterfly.svg` | **Placeholder sementara** (Fase 3), kupu-kupu netral digambar sendiri; akan diganti dengan aset gratis berlisensi jelas (A10 di `/docs/06-asset-spec.md`) jika ada. Bukan aset final. |
+
+Placeholder Fase 4 (`src/assets/placeholders/*.svg`) sudah dihapus dan diganti aset asli di Fase 5.

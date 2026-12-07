@@ -8,6 +8,7 @@ import OpenSequence from '../components/OpenSequence.vue'
 import SceneBackground from '../components/SceneBackground.vue'
 import { useAssetReady } from '../composables/useAssetReady'
 import { useScrollLock } from '../composables/useScrollLock'
+import { criticalAssets } from '../config/openSequence'
 import { invitation } from '../data/invitation'
 import { formatDateID } from '../utils/datetime'
 import { getGuestName } from '../utils/guest'
@@ -24,7 +25,7 @@ const butterflyField = ref<InstanceType<typeof ButterflyField> | null>(null)
 const couple = `${invitation.groom.nickname} & ${invitation.bride.nickname}`
 const weddingDate = formatDateID(invitation.weddingDateISO)
 
-const { ready } = useAssetReady({ sources: [], minMs: 600, maxMs: 6000 })
+const { ready } = useAssetReady({ sources: criticalAssets, minMs: 600, maxMs: 6000 })
 const { lock, unlock } = useScrollLock()
 
 watch(ready, (isReady) => {

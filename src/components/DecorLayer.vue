@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Renders one decorative placeholder layer (position/size/z from config).
- * The `data-seq` attribute is the hook the master timeline animates.
+ * Renders one decorative scene layer (position/size/z from config).
+ * The wrapper carries `data-seq` (the master timeline animates it); the inner image holds
+ * the static mirror/rotation variation so it never fights GSAP's transform.
  */
 import type { DecorItem } from '../config/openSequence'
 
@@ -11,19 +12,30 @@ defineProps<{
 </script>
 
 <template>
-  <img
+  <div
     class="decor"
     :data-seq="item.seqId"
-    :src="item.src"
-    alt=""
-    decoding="async"
     :style="{ ...item.style, zIndex: String(item.zIndex), transformOrigin: item.transformOrigin }"
-  />
+  >
+    <img
+      class="decor__img"
+      :src="item.src"
+      alt=""
+      decoding="async"
+      :style="{ transform: item.imgTransform }"
+    />
+  </div>
 </template>
 
 <style scoped>
 .decor {
-  display: block;
+  position: absolute;
   pointer-events: none;
+}
+
+.decor__img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 </style>

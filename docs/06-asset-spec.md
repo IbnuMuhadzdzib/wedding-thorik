@@ -54,3 +54,17 @@ Aset ini kamu sediakan sendiri. Spesifikasi agar cocok dengan palet `/docs/01` �
 - Semua hasil dicatat di `/docs/05-assets-license.md` (file, sumber/URL halaman aset, pembuat, lisensi + URL, tanggal diambil, modifikasi).
 - Jika sebuah aset tidak bisa diunduh lewat tool, aku akan berikan daftar URL + folder tujuan untuk kamu unduh manual.
 - **Belum ada pencarian/unduhan** yang dilakukan pada fase ini (sesuai instruksimu).
+
+## Status pengisian (Fase 5)
+
+Aset yang benar-benar dipakai sekarang berasal dari `assets-source/` (disediakan user), bukan dari pencarian. Pemetaan ke daftar di atas:
+
+| ID | Diisi dengan | Catatan |
+|---|---|---|
+| A1 | `joglo.png` → `joglo.webp` | 735×410, **di bawah spesifikasi** (min. 2000×1200). Fade bawah 8% dibekukan. |
+| A3 / A4 (foliage buka) | **diganti** pendekatan berlapis: pohon jauh `tree-2`, `tree-3`; pohon tengah `tree-5`, `tree-6`, `tree-7`; pisang `tree-8` | Sequence "membuka" tetap ada, tapi lewat pertumbuhan pohon/bunga (stagger), bukan dua panel foliage. |
+| A9 (buket) | `flower-1` (mawar), `flower-2` (kembang sepatu), `flower-3` (bunga ungu → rose) | Dipakai sebagai foreground bawah. |
+| A10 (kupu-kupu) | masih `src/assets/butterfly.svg` (placeholder) | Belum dicari pengganti berlisensi. |
+| A2, A5, A6, A7, A8, A11 | belum ada | Fase berikutnya (cover/section). |
+
+Rincian lisensi/watermark per file: `/docs/05-assets-license.md`.
