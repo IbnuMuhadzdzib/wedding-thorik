@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
+import ButterflyField from '../components/ButterflyField.vue'
 import Cover from '../components/Cover.vue'
 import ImgFrame from '../components/ImgFrame.vue'
 import Loader from '../components/Loader.vue'
@@ -72,6 +73,9 @@ onBeforeUnmount(unlock)
 
       <div class="content__spacer" aria-hidden="true"></div>
     </main>
+
+    <!-- Phase 3 demo: butterflies above the placeholder content (z 40). -->
+    <ButterflyField :active="phase === 'content'" />
   </div>
 </template>
 

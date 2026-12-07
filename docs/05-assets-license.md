@@ -28,3 +28,4 @@ _Belum ada._ Pencarian & unduhan aset gambar belum dilakukan (Fase Sourcing, set
 | Aset | Alasan buatan sendiri |
 |---|---|
 | Placeholder `ImgFrame` | Sementara untuk verifikasi layout; bukan aset final, tidak perlu sumber |
+| `src/assets/butterfly.svg` | **Placeholder sementara** (Fase 3), kupu-kupu netral digambar sendiri; **akan diganti di Fase 5 (Sourcing Aset)** dengan aset gratis berlisensi jelas (A10 di `/docs/06-asset-spec.md`). Bukan aset final, belum dicari/diunduh. |

@@ -149,6 +149,7 @@ Semua teks tetap tampil: nama panggilan & nama lengkap, "putra/putri ke-X dari B
 - Aset buatan sendiri hanya jika tidak ada yang cocok; alasannya dicatat
 - Aset yang tidak bisa diunduh lewat tool → dilaporkan sebagai daftar URL + folder tujuan
 - Gambar berformat WebP/AVIF (SVG untuk vektor); semua punya dimensi & `aspect-ratio` final
+- **Uji ulang loader & sequence dengan CPU throttling 4× + network throttling setara Slow 4G** (aset asli jauh lebih berat dari placeholder): tidak ada long task > 100 ms; laporkan p95 frame apa adanya
 
 **Risiko:** lisensi tidak jelas / aset butuh pembersihan → laporkan opsi dulu (jangan install tool tanpa izin).
 **Butuh dari user:** aset joglo (dari user) + persetujuan bila memakai lisensi ber-atribusi.
@@ -245,6 +246,7 @@ Semua teks tetap tampil: nama panggilan & nama lengkap, "putra/putri ke-X dari B
 - Lighthouse mobile: Performance ≥ 90 (target), LCP wajar, CLS < 0.05
 - Audit `prefers-reduced-motion` di semua animasi
 - Cek honeypot/rate-limit komentar; cek rewrite `vercel.json` (refresh route tidak 404)
+- **Uji ulang dengan CPU throttling 4× + network throttling setara Slow 4G** (via CDP), di samping Lighthouse mobile: tidak ada long task > 100 ms; laporkan p95 frame apa adanya
 - Tidak ada placeholder tersisa; jika masih ada, ditandai jelas sebagai dummy
 - Deploy Vercel sukses; cek di URL produksi
 
