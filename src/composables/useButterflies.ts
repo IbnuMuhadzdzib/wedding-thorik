@@ -200,10 +200,19 @@ export function useButterflies() {
     return arrival
   }
 
-  function start(): void {
+  /**
+   * Marks the field as active (drift will run once the arrival timeline finishes) without
+   * playing the arrival — used when an external master timeline owns the fly-in timing.
+   */
+  function arm(): void {
     if (destroyed) return
     desiredActive = true
     paused.value = false
+  }
+
+  function start(): void {
+    if (destroyed) return
+    arm()
     if (document.hidden || !items.value.length) return
     if (!arrived) arrival?.play()
     else drift?.play()
@@ -279,5 +288,5 @@ export function useButterflies() {
 
   onBeforeUnmount(destroy)
 
-  return { items, containerRef, paused, init, flyIn, start, stop, destroy }
+  return { items, containerRef, paused, init, flyIn, arm, start, stop, destroy }
 }

@@ -1,0 +1,224 @@
+<script setup lang="ts">
+import { gsap } from 'gsap'
+import { defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+
+import Cover from './Cover.vue'
+import DecorLayer from './DecorLayer.vue'
+import { buildOpenTimeline, buildReducedTimeline } from '../animations/openTimeline'
+import { openSequence as config } from '../config/openSequence'
+
+const props = defineProps<{
+  guestName: string
+  /** Called synchronously inside the click handler (Fase 6 audio, user-gesture context). */
+  onOpen?: () => void
+  /** Returns the butterflies' fly-in timeline (owned by ButterflyField). */
+  butterflies?: () => gsap.core.Timeline | null
+  /** Marks the butterfly field active so its drift runs after the fly-in. */
+  armButterflies?: () => void
+}>()
+
+const emit = defineEmits<{
+  start: []
+  reveal: []
+  complete: []
+}>()
+
+const isDev = import.meta.env.DEV
+const DevPanel = isDev ? defineAsyncComponent(() => import('./DevSequencePanel.vue')) : null
+
+const started = ref(false)
+const skipped = ref(false)
+const skipVisible = ref(false)
+const reduced = ref(false)
+
+const master = shallowRef<gsap.core.Timeline | null>(null)
+const devTime = ref(0)
+const devDuration = ref(0)
+const devRate = ref(1)
+
+let onVisibilityChange: (() => void) | null = null
+
+const foliage = config.foliage
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function finish(): void {
+  master.value?.timeScale(1)
+  // Drop inline leftovers so the end state equals the hero's natural state.
+  gsap.set(
+    '[data-seq="scene"], [data-seq="growth"], [data-seq="content"], [data-seq="content"] .content__hero > *',
+    { clearProps: 'transform,opacity' },
+  )
+  // Nothing left to reuse outside DEV (replay keeps it alive there).
+  if (!isDev) {
+    master.value?.kill()
+    master.value = null
+  }
+  emit('complete')
+}
+
+function handleStart(): void {
+  if (started.value) return
+  started.value = true
+  reduced.value = prefersReducedMotion()
+
+  // Synchronous hooks: stay inside the user gesture (Fase 6 audio).
+  props.onOpen?.()
+  props.armButterflies?.()
+
+  if (reduced.value) {
+    master.value = buildReducedTimeline({ onReveal: () => emit('reveal'), onComplete: finish })
+  } else {
+    master.value = buildOpenTimeline({
+      config,
+      butterflies: props.butterflies,
+      onReveal: () => emit('reveal'),
+      onComplete: finish,
+    })
+    master.value.call(() => {
+      skipVisible.value = true
+    }, undefined, config.skip.showAtS)
+
+    if (isDev) {
+      const tl = master.value
+      devDuration.value = tl.duration()
+      tl.eventCallback('onUpdate', () => {
+        devTime.value = +tl.time().toFixed(2)
+      })
+      ;(window as unknown as { __master?: unknown }).__master = tl
+    }
+  }
+
+  emit('start')
+  master.value.play(0)
+}
+
+function handleSkip(): void {
+  if (skipped.value || !master.value) return
+  skipped.value = true
+  gsap.to(master.value, {
+    timeScale: config.skip.timeScaleTo,
+    duration: config.skip.timeScaleDurationS,
+    ease: 'power2.in',
+  })
+}
+
+function replay(): void {
+  if (!master.value) return
+  master.value.timeScale(1)
+  devRate.value = 1
+  devTime.value = 0
+  skipped.value = false
+  skipVisible.value = false
+  master.value.play(0)
+}
+
+function onDevScrub(t: number): void {
+  if (!master.value) return
+  master.value.pause()
+  master.value.time(t)
+  devTime.value = t
+}
+
+function onDevRate(r: number): void {
+  devRate.value = r
+  master.value?.timeScale(r)
+}
+
+onMounted(() => {
+  reduced.value = prefersReducedMotion()
+  onVisibilityChange = () => {
+    const tl = master.value
+    if (!tl) return
+    if (document.hidden) {
+      tl.pause()
+    } else if (started.value && tl.progress() < 1) {
+      tl.resume()
+    }
+  }
+  document.addEventListener('visibilitychange', onVisibilityChange)
+})
+
+onBeforeUnmount(() => {
+  if (onVisibilityChange) document.removeEventListener('visibilitychange', onVisibilityChange)
+  master.value?.kill()
+  master.value = null
+  if (isDev) delete (window as unknown as { __master?: unknown }).__master
+})
+</script>
+
+<template>
+  <Cover
+    data-seq="cover"
+    :guest-name="guestName"
+    :disabled="started"
+    :class="{ 'is-dismissed': started }"
+    @open="handleStart"
+  />
+
+  <template v-if="!reduced">
+    <DecorLayer v-for="item in foliage" :key="item.id" :item="item" />
+  </template>
+
+  <Transition name="skip-fade">
+    <button
+      v-if="started && !reduced && skipVisible"
+      class="seq-skip"
+      type="button"
+      aria-label="Lewati animasi pembuka"
+      :disabled="skipped"
+      @click="handleSkip"
+    >
+      Lewati
+    </button>
+  </Transition>
+
+  <DevPanel
+    v-if="isDev && devDuration > 0"
+    :duration="devDuration"
+    :time="devTime"
+    :rate="devRate"
+    @scrub="onDevScrub"
+    @rate-change="onDevRate"
+    @replay="replay"
+  />
+</template>
+
+<style scoped>
+.seq-skip {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 50;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--color-on-dark);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.seq-skip:hover {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.seq-skip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.skip-fade-enter-active {
+  transition: opacity 0.4s ease;
+}
+
+.skip-fade-enter-from {
+  opacity: 0;
+}
+</style>

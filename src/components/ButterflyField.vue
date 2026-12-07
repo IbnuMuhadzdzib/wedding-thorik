@@ -13,7 +13,10 @@ const props = withDefaults(
   { active: false },
 )
 
-const { items, containerRef, paused, init, start, stop, destroy } = useButterflies()
+const { items, containerRef, paused, init, flyIn, arm, start, stop, destroy } = useButterflies()
+
+// External control for the Fase 4 master timeline (arm + flyIn), plus the standalone demo.
+defineExpose({ arm, flyIn, start, stop })
 
 function setContainer(el: unknown): void {
   containerRef.value = el instanceof HTMLElement ? el : null

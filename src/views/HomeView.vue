@@ -1,38 +1,66 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import ButterflyField from '../components/ButterflyField.vue'
-import Cover from '../components/Cover.vue'
 import ImgFrame from '../components/ImgFrame.vue'
 import Loader from '../components/Loader.vue'
+import OpenSequence from '../components/OpenSequence.vue'
+import SceneBackground from '../components/SceneBackground.vue'
 import { useAssetReady } from '../composables/useAssetReady'
 import { useScrollLock } from '../composables/useScrollLock'
 import { invitation } from '../data/invitation'
 import { formatDateID } from '../utils/datetime'
 import { getGuestName } from '../utils/guest'
 
-type Phase = 'loading' | 'cover' | 'content'
+type Phase = 'loading' | 'ready' | 'content'
 
 const phase = ref<Phase>('loading')
+const isOpening = ref(false)
 const guestName = getGuestName(window.location.search)
 
-const couple = computed(
-  () => `${invitation.groom.nickname} & ${invitation.bride.nickname}`,
-)
+const heroRef = ref<HTMLElement | null>(null)
+const butterflyField = ref<InstanceType<typeof ButterflyField> | null>(null)
+
+const couple = `${invitation.groom.nickname} & ${invitation.bride.nickname}`
 const weddingDate = formatDateID(invitation.weddingDateISO)
 
 const { ready } = useAssetReady({ sources: [], minMs: 600, maxMs: 6000 })
 const { lock, unlock } = useScrollLock()
 
 watch(ready, (isReady) => {
-  if (isReady && phase.value === 'loading') phase.value = 'cover'
+  if (isReady && phase.value === 'loading') phase.value = 'ready'
 })
 
-function openInvitation(): void {
-  // Placeholder bridge: a simple crossfade to content.
-  // The real GSAP open sequence replaces this in its own phase.
-  phase.value = 'content'
+/**
+ * Fase 6 hook: called synchronously inside the cover click handler so audio can start in
+ * the user-gesture context. Intentionally a no-op until the music phase.
+ */
+function onOpen(): void {
+  // Fase 6: start audio here.
+}
+
+function butterfliesFlyIn() {
+  return butterflyField.value?.flyIn() ?? null
+}
+
+function armButterflies(): void {
+  butterflyField.value?.arm()
+}
+
+function handleSequenceStart(): void {
+  isOpening.value = true
+}
+
+// Fase 4: the scroll lock is released mid-timeline, without a scroll jump.
+function handleReveal(): void {
   unlock()
+}
+
+async function handleComplete(): Promise<void> {
+  phase.value = 'content'
+  isOpening.value = false
+  await nextTick()
+  heroRef.value?.focus({ preventScroll: true })
 }
 
 onMounted(() => {
@@ -44,21 +72,13 @@ onBeforeUnmount(unlock)
 </script>
 
 <template>
-  <div class="invitation">
-    <Transition name="crossfade">
-      <Loader v-if="phase === 'loading'" />
-    </Transition>
+  <Loader v-if="phase === 'loading'" />
 
-    <Transition name="crossfade">
-      <Cover
-        v-if="phase === 'cover'"
-        :guest-name="guestName"
-        @open="openInvitation"
-      />
-    </Transition>
+  <div v-else class="invitation" :class="{ 'is-opening': isOpening }">
+    <SceneBackground />
 
-    <main class="content" :inert="phase !== 'content' || undefined">
-      <section class="content__hero">
+    <main class="content" :inert="phase !== 'content' || undefined" data-seq="content">
+      <section ref="heroRef" class="content__hero" tabindex="-1">
         <p class="content__eyebrow">The Wedding of</p>
         <h2 class="content__names">{{ couple }}</h2>
         <p class="content__date">{{ weddingDate }}</p>
@@ -74,13 +94,25 @@ onBeforeUnmount(unlock)
       <div class="content__spacer" aria-hidden="true"></div>
     </main>
 
-    <!-- Phase 3 demo: butterflies above the placeholder content (z 40). -->
-    <ButterflyField :active="phase === 'content'" />
+    <ButterflyField ref="butterflyField" />
+
+    <OpenSequence
+      v-if="phase === 'ready'"
+      :guest-name="guestName"
+      :on-open="onOpen"
+      :butterflies="butterfliesFlyIn"
+      :arm-butterflies="armButterflies"
+      @start="handleSequenceStart"
+      @reveal="handleReveal"
+      @complete="handleComplete"
+    />
   </div>
 </template>
 
 <style scoped>
 .content {
+  position: relative;
+  z-index: 30;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -95,6 +127,10 @@ onBeforeUnmount(unlock)
   align-items: center;
   gap: 0.5rem;
   text-align: center;
+}
+
+.content__hero:focus {
+  outline: none;
 }
 
 .content__eyebrow {
@@ -143,17 +179,13 @@ onBeforeUnmount(unlock)
 </style>
 
 <style>
-/* Crossfade between loader -> cover -> content. Opacity only, no white gap. */
-.crossfade-enter-active {
-  transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.crossfade-leave-active {
-  transition: opacity 0.35s ease;
-}
-
-.crossfade-enter-from,
-.crossfade-leave-to {
-  opacity: 0;
+/* will-change only while the sequence is animating (removed when it completes). */
+.is-opening [data-seq='scene'],
+.is-opening [data-seq='growth'],
+.is-opening [data-seq='foliage-left'],
+.is-opening [data-seq='foliage-right'],
+.is-opening [data-seq='cover'],
+.is-opening [data-seq='content'] {
+  will-change: transform, opacity;
 }
 </style>

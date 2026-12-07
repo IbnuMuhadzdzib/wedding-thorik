@@ -4,9 +4,14 @@ import { computed } from 'vue'
 import CoverArch from './CoverArch.vue'
 import { invitation } from '../data/invitation'
 
-defineProps<{
-  guestName: string
-}>()
+withDefaults(
+  defineProps<{
+    guestName: string
+    /** Disabled after the first click so the sequence cannot be triggered twice. */
+    disabled?: boolean
+  }>(),
+  { disabled: false },
+)
 
 defineEmits<{
   open: []
@@ -35,7 +40,7 @@ const initials = computed(() => {
     <p class="cover__to">Kepada Yth. Bapak/Ibu/Saudara/i</p>
     <p class="cover__guest">{{ guestName }}</p>
 
-    <button class="cover__button" type="button" @click="$emit('open')">
+    <button class="cover__button" type="button" :disabled="disabled" @click="$emit('open')">
       Buka Undangan
     </button>
   </section>
@@ -111,5 +116,15 @@ const initials = computed(() => {
 
 .cover__button:active {
   transform: scale(0.97);
+}
+
+.cover__button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Set by the parent once the sequence starts, so the faded cover never blocks input. */
+.cover.is-dismissed {
+  pointer-events: none;
 }
 </style>

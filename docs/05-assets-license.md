@@ -29,3 +29,6 @@ _Belum ada._ Pencarian & unduhan aset gambar belum dilakukan (Fase Sourcing, set
 |---|---|
 | Placeholder `ImgFrame` | Sementara untuk verifikasi layout; bukan aset final, tidak perlu sumber |
 | `src/assets/butterfly.svg` | **Placeholder sementara** (Fase 3), kupu-kupu netral digambar sendiri; **akan diganti di Fase 5 (Sourcing Aset)** dengan aset gratis berlisensi jelas (A10 di `/docs/06-asset-spec.md`). Bukan aset final, belum dicari/diunduh. |
+| `src/assets/placeholders/joglo.svg` | **Placeholder sementara** (Fase 4) untuk A1 Joglo — siluet joglo sederhana agar koreografi bisa dinilai. Aset asli **disediakan user** dan dipasang di Fase 5. Bukan aset final. |
+| `src/assets/placeholders/foliage-left.svg`, `foliage-right.svg` | **Placeholder sementara** (Fase 4) untuk A3/A4 foliage — siluet daun organik. Diganti aset gratis berlisensi jelas di Fase 5. |
+| `src/assets/placeholders/tree.svg`, `bloom.svg` | **Placeholder sementara** (Fase 4) untuk elemen "tumbuh" (pohon/bunga) di midground. Diganti di Fase 5. |
