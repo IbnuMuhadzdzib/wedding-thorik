@@ -12,6 +12,11 @@ body {
   padding: 0;
 }
 
+html {
+  /* Reserve the scrollbar gutter so locking/unlocking scroll never shifts layout. */
+  scrollbar-gutter: stable;
+}
+
 body {
   min-height: 100vh;
   background-color: var(--color-maroon);

@@ -1,36 +1,82 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
+import Cover from '../components/Cover.vue'
 import ImgFrame from '../components/ImgFrame.vue'
+import Loader from '../components/Loader.vue'
+import { useAssetReady } from '../composables/useAssetReady'
+import { useScrollLock } from '../composables/useScrollLock'
 import { invitation } from '../data/invitation'
 import { formatDateID } from '../utils/datetime'
+import { getGuestName } from '../utils/guest'
 
-const couple = `${invitation.groom.nickname} & ${invitation.bride.nickname}`
+type Phase = 'loading' | 'cover' | 'content'
+
+const phase = ref<Phase>('loading')
+const guestName = getGuestName(window.location.search)
+
+const couple = computed(
+  () => `${invitation.groom.nickname} & ${invitation.bride.nickname}`,
+)
 const weddingDate = formatDateID(invitation.weddingDateISO)
+
+const { ready } = useAssetReady({ sources: [], minMs: 600, maxMs: 6000 })
+const { lock, unlock } = useScrollLock()
+
+watch(ready, (isReady) => {
+  if (isReady && phase.value === 'loading') phase.value = 'cover'
+})
+
+function openInvitation(): void {
+  // Placeholder bridge: a simple crossfade to content.
+  // The real GSAP open sequence replaces this in its own phase.
+  phase.value = 'content'
+  unlock()
+}
+
+onMounted(() => {
+  window.scrollTo(0, 0)
+  lock()
+})
+
+onBeforeUnmount(unlock)
 </script>
 
 <template>
-  <main class="home">
-    <section class="home__cover">
-      <p class="sp-eyebrow">The Wedding of</p>
-      <h1 class="sp-display">{{ couple }}</h1>
-      <p class="sp-serif">{{ weddingDate }}</p>
-      <p class="sp-accent home__accent">With Love</p>
-      <p class="sp-script">Akad Nikah</p>
-      <p class="sp-body">
-        Phase 1 specimen — font, fallback metrik, dan placeholder rasio.
-      </p>
-    </section>
+  <div class="invitation">
+    <Transition name="crossfade">
+      <Loader v-if="phase === 'loading'" />
+    </Transition>
 
-    <section class="home__slots" aria-label="placeholder slots">
-      <ImgFrame class="home__slot" label="Cover arch" ratio="3 / 4" />
-      <ImgFrame class="home__slot" label="Joglo (from user)" ratio="16 / 10" />
-      <ImgFrame class="home__slot" label="Divider" ratio="5 / 1" />
-      <ImgFrame class="home__slot" label="Butterfly" ratio="8 / 7" rounded />
-    </section>
-  </main>
+    <Transition name="crossfade">
+      <Cover
+        v-if="phase === 'cover'"
+        :guest-name="guestName"
+        @open="openInvitation"
+      />
+    </Transition>
+
+    <main class="content" :inert="phase !== 'content' || undefined">
+      <section class="content__hero">
+        <p class="content__eyebrow">The Wedding of</p>
+        <h2 class="content__names">{{ couple }}</h2>
+        <p class="content__date">{{ weddingDate }}</p>
+        <p class="content__note">Placeholder konten — section asli di Fase 7.</p>
+      </section>
+
+      <section class="content__slots" aria-label="placeholder slots">
+        <ImgFrame label="Hero" ratio="3 / 4" />
+        <ImgFrame label="Joglo (from user)" ratio="16 / 10" />
+        <ImgFrame label="Divider" ratio="5 / 1" />
+      </section>
+
+      <div class="content__spacer" aria-hidden="true"></div>
+    </main>
+  </div>
 </template>
 
 <style scoped>
-.home {
+.content {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -39,65 +85,71 @@ const weddingDate = formatDateID(invitation.weddingDateISO)
   padding: 3rem 1.25rem;
 }
 
-.home__cover {
+.content__hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
   text-align: center;
 }
 
-.sp-eyebrow {
+.content__eyebrow {
   margin: 0;
   font-family: var(--font-body);
   font-weight: 500;
-  font-size: 0.875rem;
-  letter-spacing: 0.12em;
+  font-size: 0.8125rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+  opacity: 0.8;
 }
 
-.sp-display {
+.content__names {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(2.5rem, 12vw, 4rem);
+  font-size: clamp(2.25rem, 12vw, 3.25rem);
   line-height: 1.1;
 }
 
-.sp-accent {
-  font-family: var(--font-accent);
-  font-size: 2rem;
-}
-
-.sp-script {
-  font-family: var(--font-script);
-  font-size: 2.5rem;
-}
-
-.sp-serif {
+.content__date {
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 700;
   font-size: 1.25rem;
 }
 
-.sp-accent,
-.sp-script,
-.sp-body {
+.content__note {
   margin: 0;
-}
-
-.sp-body {
   max-width: 24rem;
-  font-family: var(--font-body);
   font-size: 0.8125rem;
-  opacity: 0.75;
+  opacity: 0.7;
 }
 
-.home__slots {
+.content__slots {
   width: 100%;
   max-width: 24rem;
   display: grid;
   gap: 1rem;
+}
+
+.content__spacer {
+  width: 100%;
+  min-height: 80vh;
+}
+</style>
+
+<style>
+/* Crossfade between loader -> cover -> content. Opacity only, no white gap. */
+.crossfade-enter-active {
+  transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.crossfade-leave-active {
+  transition: opacity 0.35s ease;
+}
+
+.crossfade-enter-from,
+.crossfade-leave-to {
+  opacity: 0;
 }
 </style>
