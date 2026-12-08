@@ -23,6 +23,14 @@ const srcDir = path.join(rootDir, 'src')
 const failures = []
 const warnings = []
 
+// 0. Production guard for the DEV-only comments mock.
+const commentsAdapter = process.env.VITE_COMMENTS_ADAPTER?.trim().toLowerCase()
+if (commentsAdapter === 'mock') {
+  failures.push(
+    'VITE_COMMENTS_ADAPTER=mock tidak boleh dipakai untuk build/pemeriksaan produksi (mock hanya untuk DEV).',
+  )
+}
+
 // 1. Scan src/ text files (excluding invitation.example.ts) for forbidden dummy/reference tokens
 const FORBIDDEN_PATTERNS = [
   { label: 'dummy name "Raka"', regex: /\bRaka\b/ },

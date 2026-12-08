@@ -10,7 +10,8 @@
     "assets:process": "node scripts/process-assets.mjs",
     "check:assets": "node scripts/check-assets.mjs",
     "check:data": "node scripts/check-data.mjs",
-    "check:secrets": "node scripts/check-secrets.mjs"
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "verify:nickname": "node scripts/verify-nickname.mjs"
   },
   "dependencies": {
     "google-auth-library": "^11.4.0",
