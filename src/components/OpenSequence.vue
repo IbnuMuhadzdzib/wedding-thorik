@@ -3,7 +3,7 @@ import { gsap } from 'gsap'
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 
 import Cover from './Cover.vue'
-import { buildOpenTimeline, buildReducedTimeline } from '../animations/openTimeline'
+import { buildOpenTimeline, buildReducedTimeline, startIdleSway } from '../animations/openTimeline'
 import { openSequence as config } from '../config/openSequence'
 
 const props = defineProps<{
@@ -36,6 +36,7 @@ const devDuration = ref(0)
 const devRate = ref(1)
 
 let onVisibilityChange: (() => void) | null = null
+let stopIdleSway: (() => void) | null = null
 
 function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -45,9 +46,14 @@ function finish(): void {
   master.value?.timeScale(1)
   // Drop inline leftovers so the end state equals the hero's natural state.
   gsap.set(
-    '[data-seq="scene"], [data-seq="far"], [data-seq="mid"], [data-seq="banana"], [data-seq="flowers"], [data-seq="content"], [data-seq="content"] .content__hero > *',
+    '[data-seq="sky-cam"], [data-seq="batik"], [data-seq="scene"], [data-seq="far"], [data-seq="mid"], [data-seq="banana"], [data-seq="flowers"], [data-seq="content"], [data-seq="content"] .content__hero > *',
     { clearProps: 'transform,opacity' },
   )
+  // Start subtle +/-1 deg idle breeze sway on selected lightweight layers once settled.
+  if (!reduced.value) {
+    stopIdleSway?.()
+    stopIdleSway = startIdleSway(config.scene)
+  }
   // Nothing left to reuse outside DEV (replay keeps it alive there).
   if (!isDev) {
     master.value?.kill()
@@ -140,6 +146,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (onVisibilityChange) document.removeEventListener('visibilitychange', onVisibilityChange)
+  stopIdleSway?.()
+  stopIdleSway = null
   master.value?.kill()
   master.value = null
   if (isDev) delete (window as unknown as { __master?: unknown }).__master

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Renders one decorative scene layer (position/size/z from config).
- * The wrapper carries `data-seq` (the master timeline animates it); the inner image holds
- * the static mirror/rotation/opacity variation so it never fights GSAP's transform.
+ * The wrapper carries `data-seq` and `data-layer-id` (animated by GSAP);
+ * the inner image holds the static mirror/rotation/opacity variation.
  */
 import type { DecorItem } from '../config/openSequence'
 
@@ -27,6 +27,7 @@ defineProps<{
       decoding="async"
       :style="{ transform: item.imgTransform, opacity: item.opacity ?? 1 }"
     />
+    <slot />
   </div>
 </template>
 

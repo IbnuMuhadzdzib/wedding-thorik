@@ -13,6 +13,8 @@ import bloomCluster from '../assets/scene/flower-5.webp'
 import bloomCream from '../assets/scene/flower-7.webp'
 import bloomDahlia from '../assets/scene/flower-8.webp'
 import jogloScene from '../assets/scene/joglo.webp'
+import canopy2 from '../assets/scene/canopy-2.webp'
+import canopy3 from '../assets/scene/canopy-3.webp'
 import farTree2 from '../assets/scene/tree-2.webp'
 import farTree3 from '../assets/scene/tree-3.webp'
 import midTree5 from '../assets/scene/tree-5.webp'
@@ -27,6 +29,8 @@ import { openSequence, type DecorItem } from '../config/openSequence'
 
 const SRC_TO_IDENT = new Map<string, string>([
   [jogloScene, 'jogloScene'],
+  [canopy2, 'canopy2'],
+  [canopy3, 'canopy3'],
   [farTree2, 'farTree2'],
   [farTree3, 'farTree3'],
   [midTree5, 'midTree5'],

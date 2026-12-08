@@ -1,13 +1,15 @@
 /**
- * Open-sequence configuration (Fase 4 / Fase 5 / Fase 5b).
+ * Open-sequence configuration (Fase 5c: 10s Cinematic Choreography).
  *
- * Everything about the opening choreography and final static scene composition lives here:
- * - `scene`: persistent layers forming the lush final composition (z 1..20)
- * - `curtain`: opening foreground trees/banana leaves that cover the joglo at t=0 and
- *   part one-by-one BEFORE the joglo pulls back (zooms out)
- * - `layers`: GSAP master timeline tweens (transform + opacity only)
- *
- * Grading is baked into the files — no CSS filters here.
+ * - `scene`: persistent layers forming the breathable final composition (z 1..20),
+ *   framing an open center corridor (~19%..81%) so all hero text reads clearly.
+ *   High-res canopy-2 (576x900) and canopy-3 (900x900) recolored to burgundy/rose
+ *   serve as the front canopy; 350px trees are never upscaled in foreground layers.
+ * - `curtain`: foreground trees & banana leaves that sweep/grow in to cover the screen
+ *   over the fading cover, then part outward while scaling up (depth parallax) and
+ *   swinging open before/as the zoomed-in joglo pulls back.
+ * - `layers`: camera parallax, curtain open, batik fade, and hero text reveal.
+ * - `growGroups`: botanical layers animated by the `grow()` root-scale + settle-rotation helper.
  */
 
 import bloomLeft from '../assets/scene/flower-1.webp'
@@ -18,11 +20,12 @@ import bloomCluster from '../assets/scene/flower-5.webp'
 import bloomCream from '../assets/scene/flower-7.webp'
 import bloomDahlia from '../assets/scene/flower-8.webp'
 import jogloScene from '../assets/scene/joglo.webp'
+import canopy2 from '../assets/scene/canopy-2.webp'
+import canopy3 from '../assets/scene/canopy-3.webp'
 import farTree2 from '../assets/scene/tree-2.webp'
 import farTree3 from '../assets/scene/tree-3.webp'
 import banana from '../assets/scene/tree-8.webp'
 import canopyLush from '../assets/scene/tree-9.webp'
-import canopyDeep from '../assets/scene/tree-10.webp'
 import canopyMaroon from '../assets/scene/tree-11.webp'
 import canopyGold from '../assets/scene/tree-12.webp'
 
@@ -41,7 +44,7 @@ export interface MotionState {
 export interface DecorItem {
   /** Unique DOM id (name). */
   id: string
-  /** Shared selector id used by the timeline, e.g. all mid trees use "mid". */
+  /** Shared selector id used by the timeline. */
   seqId: string
   src: string
   /** Wrapper CSS (camelCase keys): size + position. */
@@ -53,9 +56,11 @@ export interface DecorItem {
   imgTransform?: string
   /** Static final opacity on the inner image (0..1, defaults to 1). */
   opacity?: number
+  /** Enables gentle +/-1 deg idle sway on selected light layers. */
+  idleSway?: { deg: number; durationS: number; delayS: number }
 }
 
-/** One animated layer: from/to state + timing, targeting `[data-seq="id"]`. */
+/** One animated layer: from/to state + timing, targeting `[data-seq="id"]` or selector. */
 export interface SequenceLayer {
   target: string
   from: MotionState
@@ -64,6 +69,19 @@ export interface SequenceLayer {
   durationS: number
   ease: string
   staggerS?: number
+  transformOrigin?: string
+}
+
+/** Botanical growth spec driven by the `grow()` helper (root scale + settle rotation). */
+export interface GrowGroup {
+  /** Layer ids ordered from root/base outward so stagger follows distance from root. */
+  ids: string[]
+  fromScale: number
+  fromRotationDeg: number
+  startS: number
+  durationS: number
+  staggerS: number
+  ease: string
 }
 
 export interface OpenSequenceConfig {
@@ -77,23 +95,22 @@ export interface OpenSequenceConfig {
   }
   /** Persistent scene layers (z 1..20), rendered by SceneBackground. */
   scene: DecorItem[]
-  /** Opening foreground curtain layers that part one-by-one before the joglo pull-back. */
+  /** Opening curtain layers that sweep in over the cover then part outward. */
   curtain: DecorItem[]
-  /** Animated layers built into the master timeline. */
+  /** Camera parallax, curtain, batik, and text layers. */
   layers: SequenceLayer[]
+  /** Botanical layers driven by grow(). */
+  growGroups: GrowGroup[]
 }
 
-/**
- * Assets the loader must decode before releasing (all scene + curtain layers).
- * All curtain layers reuse already-loaded scene assets, so zero extra network payload.
- */
 export const criticalAssets: string[] = [
   jogloScene,
   farTree2,
   farTree3,
+  canopy2,
+  canopy3,
   banana,
   canopyLush,
-  canopyDeep,
   canopyMaroon,
   canopyGold,
   bloomLeft,
@@ -106,12 +123,12 @@ export const criticalAssets: string[] = [
 ]
 
 export const openSequence: OpenSequenceConfig = {
-  durationS: 5.4,
-  revealAtS: 4.9,
-  butterfliesAtS: 3.1,
+  durationS: 10,
+  revealAtS: 8,
+  butterfliesAtS: 2.8,
 
   skip: {
-    showAtS: 1.4,
+    showAtS: 1.5,
     timeScaleTo: 5.5,
     timeScaleDurationS: 0.5,
   },
@@ -122,274 +139,224 @@ export const openSequence: OpenSequenceConfig = {
       id: 'far-left',
       seqId: 'far',
       src: farTree2,
-      style: { left: '0%', bottom: '12%', width: '42%' },
+      style: { left: '2%', bottom: '12%', width: '40%' },
       zIndex: 1,
       transformOrigin: '50% 70%',
-      opacity: 0.5,
+      opacity: 0.48,
     },
     {
       id: 'far-center',
       seqId: 'far',
       src: farTree3,
-      style: { left: '22%', bottom: '15%', width: '56%' },
+      style: { left: '23%', bottom: '15%', width: '54%' },
       zIndex: 1,
       transformOrigin: '50% 70%',
-      opacity: 0.44,
+      opacity: 0.42,
     },
     {
       id: 'far-right',
       seqId: 'far',
       src: farTree2,
-      style: { left: '58%', bottom: '12%', width: '42%' },
+      style: { left: '58%', bottom: '12%', width: '40%' },
       zIndex: 1,
       transformOrigin: '50% 70%',
       imgTransform: 'scaleX(-1)',
-      opacity: 0.5,
+      opacity: 0.48,
     },
 
-    // --- Joglo in the lower third (z 4) ---
+    // --- Joglo in the lower third (z 4, parallax focus 50% 62%) ---
     {
       id: 'joglo',
       seqId: 'scene',
       src: jogloScene,
-      style: { left: '-6%', bottom: '6%', width: '112%' },
+      style: { left: '-4%', bottom: '6%', width: '108%' },
       zIndex: 4,
-      transformOrigin: '50% 68%',
+      transformOrigin: '50% 62%',
     },
 
-    // --- Banana plants flanking the joglo (z 7..8) ---
-    {
-      id: 'banana-left-back',
-      seqId: 'banana',
-      src: banana,
-      style: { left: '-12%', bottom: '17%', width: '46%' },
-      zIndex: 7,
-      transformOrigin: '50% 100%',
-      imgTransform: 'rotate(20deg)',
-      opacity: 0.9,
-    },
-    {
-      id: 'banana-right-back',
-      seqId: 'banana',
-      src: banana,
-      style: { left: '66%', bottom: '17%', width: '46%' },
-      zIndex: 7,
-      transformOrigin: '50% 100%',
-      imgTransform: 'scaleX(-1) rotate(20deg)',
-      opacity: 0.9,
-    },
+    // --- Banana plants flanking the joglo (z 8) ---
     {
       id: 'banana-left',
       seqId: 'banana',
       src: banana,
-      style: { left: '-6%', bottom: '13%', width: '50%' },
+      style: { left: '-10%', bottom: '14%', width: '44%' },
       zIndex: 8,
-      transformOrigin: '50% 100%',
-      imgTransform: 'rotate(12deg)',
+      transformOrigin: '25% 100%',
+      imgTransform: 'rotate(14deg)',
+      idleSway: { deg: 1.0, durationS: 4.6, delayS: 0 },
     },
     {
       id: 'banana-right',
       seqId: 'banana',
       src: banana,
-      style: { left: '56%', bottom: '13%', width: '50%' },
+      style: { left: '66%', bottom: '14%', width: '44%' },
       zIndex: 8,
-      transformOrigin: '50% 100%',
-      imgTransform: 'scaleX(-1) rotate(12deg)',
+      transformOrigin: '75% 100%',
+      imgTransform: 'scaleX(-1) rotate(14deg)',
+      idleSway: { deg: -1.0, durationS: 5.2, delayS: 0.9 },
     },
 
-    // --- Lush stacked canopy frame using high-res sources (760..900px) ---
-    // Top corners (thick maroon foliage clipped by top & side edges, leaving center batik open)
-    {
-      id: 'canopy-tl-deep',
-      seqId: 'mid',
-      src: canopyDeep,
-      style: { left: '-22%', top: '-14%', width: '50%' },
-      zIndex: 10,
-      transformOrigin: '20% 15%',
-      imgTransform: 'rotate(148deg)',
-    },
+    // --- High-res maroon canopy frame (canopy-2 & canopy-3 recolored + canopyGold/Maroon) ---
+    // Top corners (high & tucked so center batik stays open)
     {
       id: 'canopy-tl-outer',
       seqId: 'mid',
-      src: canopyLush,
-      style: { left: '-14%', top: '-17%', width: '48%' },
+      src: canopy3,
+      style: { left: '-16%', top: '-16%', width: '46%' },
       zIndex: 12,
-      transformOrigin: '20% 15%',
-      imgTransform: 'rotate(172deg)',
+      transformOrigin: '20% 10%',
+      imgTransform: 'rotate(166deg)',
     },
     {
       id: 'canopy-tl-inner',
       seqId: 'mid',
-      src: canopyMaroon,
-      style: { left: '4%', top: '-18%', width: '40%' },
+      src: canopy2,
+      style: { left: '2%', top: '-18%', width: '30%' },
       zIndex: 11,
-      transformOrigin: '30% 15%',
-      imgTransform: 'scaleX(-1) rotate(188deg)',
-    },
-    {
-      id: 'canopy-tr-deep',
-      seqId: 'mid',
-      src: canopyDeep,
-      style: { left: '72%', top: '-14%', width: '50%' },
-      zIndex: 10,
-      transformOrigin: '80% 15%',
-      imgTransform: 'scaleX(-1) rotate(148deg)',
+      transformOrigin: '30% 10%',
+      imgTransform: 'rotate(174deg)',
     },
     {
       id: 'canopy-tr-outer',
       seqId: 'mid',
-      src: canopyLush,
-      style: { left: '66%', top: '-17%', width: '48%' },
+      src: canopy3,
+      style: { left: '70%', top: '-16%', width: '46%' },
       zIndex: 12,
-      transformOrigin: '80% 15%',
-      imgTransform: 'scaleX(-1) rotate(172deg)',
+      transformOrigin: '80% 10%',
+      imgTransform: 'scaleX(-1) rotate(166deg)',
     },
     {
       id: 'canopy-tr-inner',
       seqId: 'mid',
-      src: canopyMaroon,
-      style: { left: '56%', top: '-18%', width: '40%' },
+      src: canopy2,
+      style: { left: '68%', top: '-18%', width: '30%' },
       zIndex: 11,
-      transformOrigin: '70% 15%',
-      imgTransform: 'rotate(188deg)',
+      transformOrigin: '70% 10%',
+      imgTransform: 'scaleX(-1) rotate(174deg)',
     },
 
-    // Upper-side framing (warm cream-gold foliage + cream-blush flowers, trunks tucked outside)
+    // Upper-side framing (cream-gold foliage + cream-blush flowers)
     {
       id: 'canopy-sl-gold-1',
       seqId: 'mid',
       src: canopyGold,
-      style: { left: '-30%', top: '3%', width: '50%' },
+      style: { left: '-31%', top: '3%', width: '46%' },
       zIndex: 11,
-      transformOrigin: '10% 40%',
-      imgTransform: 'rotate(106deg)',
+      transformOrigin: '5% 40%',
+      imgTransform: 'rotate(110deg)',
+      idleSway: { deg: 0.8, durationS: 5.8, delayS: 0.4 },
     },
     {
       id: 'canopy-sr-gold-1',
       seqId: 'mid',
       src: canopyGold,
-      style: { left: '80%', top: '3%', width: '50%' },
+      style: { left: '85%', top: '3%', width: '46%' },
       zIndex: 11,
-      transformOrigin: '90% 40%',
-      imgTransform: 'scaleX(-1) rotate(106deg)',
+      transformOrigin: '95% 40%',
+      imgTransform: 'scaleX(-1) rotate(110deg)',
+      idleSway: { deg: -0.8, durationS: 6.1, delayS: 1.4 },
     },
     {
       id: 'canopy-sl-gold-2',
       seqId: 'mid',
       src: canopyGold,
-      style: { left: '-34%', top: '14%', width: '48%' },
+      style: { left: '-35%', top: '16%', width: '46%' },
       zIndex: 10,
-      transformOrigin: '10% 50%',
-      imgTransform: 'scaleX(-1) rotate(148deg)',
+      transformOrigin: '5% 50%',
+      imgTransform: 'scaleX(-1) rotate(150deg)',
     },
     {
       id: 'canopy-sr-gold-2',
       seqId: 'mid',
       src: canopyGold,
-      style: { left: '86%', top: '14%', width: '48%' },
+      style: { left: '89%', top: '16%', width: '46%' },
       zIndex: 10,
-      transformOrigin: '90% 50%',
-      imgTransform: 'rotate(148deg)',
+      transformOrigin: '95% 50%',
+      imgTransform: 'rotate(150deg)',
     },
     {
       id: 'canopy-sl-orchid',
       seqId: 'mid',
       src: bloomCream,
-      style: { left: '-9%', top: '10%', width: '24%' },
+      style: { left: '-10%', top: '10%', width: '19%' },
       zIndex: 13,
-      transformOrigin: '15% 50%',
-      imgTransform: 'rotate(26deg)',
+      transformOrigin: '10% 50%',
+      imgTransform: 'rotate(24deg)',
     },
     {
       id: 'canopy-sr-orchid',
       seqId: 'mid',
       src: bloomCream,
-      style: { left: '85%', top: '10%', width: '24%' },
+      style: { left: '91%', top: '10%', width: '19%' },
       zIndex: 13,
-      transformOrigin: '85% 50%',
-      imgTransform: 'scaleX(-1) rotate(26deg)',
+      transformOrigin: '90% 50%',
+      imgTransform: 'scaleX(-1) rotate(24deg)',
     },
 
-    // Mid-side lush maroon clusters bridging down to the banana leaves
-    {
-      id: 'canopy-ml-back',
-      seqId: 'mid',
-      src: canopyDeep,
-      style: { left: '-25%', top: '31%', width: '50%' },
-      zIndex: 10,
-      transformOrigin: '15% 60%',
-      imgTransform: 'rotate(52deg)',
-    },
-    {
-      id: 'canopy-mr-back',
-      seqId: 'mid',
-      src: canopyDeep,
-      style: { left: '75%', top: '31%', width: '50%' },
-      zIndex: 10,
-      transformOrigin: '85% 60%',
-      imgTransform: 'scaleX(-1) rotate(52deg)',
-    },
+    // Mid-side maroon clusters (canopy-3 & canopy-2 high-res maroon, tucked cleanly to outer ~18%)
     {
       id: 'canopy-ml-main',
       seqId: 'mid',
-      src: canopyLush,
-      style: { left: '-24%', top: '35%', width: '50%' },
+      src: canopy3,
+      style: { left: '-28%', top: '35%', width: '44%' },
       zIndex: 12,
-      transformOrigin: '15% 60%',
-      imgTransform: 'rotate(38deg)',
+      transformOrigin: '10% 60%',
+      imgTransform: 'rotate(26deg)',
     },
     {
       id: 'canopy-mr-main',
       seqId: 'mid',
-      src: canopyLush,
-      style: { left: '74%', top: '35%', width: '50%' },
+      src: canopy3,
+      style: { left: '84%', top: '35%', width: '44%' },
       zIndex: 12,
-      transformOrigin: '85% 60%',
-      imgTransform: 'scaleX(-1) rotate(38deg)',
+      transformOrigin: '90% 60%',
+      imgTransform: 'scaleX(-1) rotate(26deg)',
     },
     {
       id: 'canopy-ml-low',
       seqId: 'mid',
-      src: canopyMaroon,
-      style: { left: '-26%', top: '46%', width: '48%' },
+      src: canopy2,
+      style: { left: '-20%', top: '44%', width: '32%' },
       zIndex: 11,
-      transformOrigin: '15% 60%',
-      imgTransform: 'rotate(46deg)',
+      transformOrigin: '15% 80%',
+      imgTransform: 'rotate(38deg)',
+      idleSway: { deg: 0.9, durationS: 5.4, delayS: 0.7 },
     },
     {
       id: 'canopy-mr-low',
       seqId: 'mid',
-      src: canopyMaroon,
-      style: { left: '78%', top: '46%', width: '48%' },
+      src: canopy2,
+      style: { left: '88%', top: '44%', width: '32%' },
       zIndex: 11,
-      transformOrigin: '85% 60%',
-      imgTransform: 'scaleX(-1) rotate(46deg)',
+      transformOrigin: '85% 80%',
+      imgTransform: 'scaleX(-1) rotate(38deg)',
+      idleSway: { deg: -0.9, durationS: 5.9, delayS: 1.9 },
     },
 
-    // --- Lower side floral bridge + dense layered bottom flower carpet (z 14..20) ---
+    // --- Lower side floral bridge + proportionate bottom carpet (z 14..20) ---
     {
       id: 'bloom-side-l0',
       seqId: 'flowers',
       src: bloomCream,
-      style: { left: '-12%', bottom: '29%', width: '25%' },
+      style: { left: '-11%', bottom: '28%', width: '20%' },
       zIndex: 14,
-      transformOrigin: '20% 80%',
-      imgTransform: 'rotate(32deg)',
+      transformOrigin: '15% 80%',
+      imgTransform: 'rotate(30deg)',
     },
     {
       id: 'bloom-side-r0',
       seqId: 'flowers',
       src: bloomCream,
-      style: { left: '87%', bottom: '29%', width: '25%' },
+      style: { left: '91%', bottom: '28%', width: '20%' },
       zIndex: 14,
-      transformOrigin: '80% 80%',
-      imgTransform: 'scaleX(-1) rotate(32deg)',
+      transformOrigin: '85% 80%',
+      imgTransform: 'scaleX(-1) rotate(30deg)',
     },
     {
       id: 'bloom-side-l1',
       seqId: 'flowers',
       src: bloomLily,
-      style: { left: '-8%', bottom: '20%', width: '23%', maxWidth: '175px' },
+      style: { left: '-9%', bottom: '18%', width: '19%', maxWidth: '145px' },
       zIndex: 15,
       transformOrigin: '50% 100%',
       imgTransform: 'rotate(18deg)',
@@ -398,7 +365,7 @@ export const openSequence: OpenSequenceConfig = {
       id: 'bloom-side-r1',
       seqId: 'flowers',
       src: bloomLily,
-      style: { left: '85%', bottom: '20%', width: '23%', maxWidth: '175px' },
+      style: { left: '90%', bottom: '18%', width: '19%', maxWidth: '145px' },
       zIndex: 15,
       transformOrigin: '50% 100%',
       imgTransform: 'scaleX(-1) rotate(18deg)',
@@ -407,7 +374,7 @@ export const openSequence: OpenSequenceConfig = {
       id: 'bloom-side-l2',
       seqId: 'flowers',
       src: bloomRight,
-      style: { left: '-11%', bottom: '10%', width: '28%' },
+      style: { left: '-12%', bottom: '8%', width: '23%' },
       zIndex: 16,
       transformOrigin: '50% 100%',
       imgTransform: 'rotate(14deg)',
@@ -416,36 +383,18 @@ export const openSequence: OpenSequenceConfig = {
       id: 'bloom-side-r2',
       seqId: 'flowers',
       src: bloomRight,
-      style: { left: '83%', bottom: '10%', width: '28%' },
+      style: { left: '89%', bottom: '8%', width: '23%' },
       zIndex: 16,
       transformOrigin: '50% 100%',
       imgTransform: 'scaleX(-1) rotate(14deg)',
     },
-    {
-      id: 'bloom-side-l3',
-      seqId: 'flowers',
-      src: bloomDahlia,
-      style: { left: '-12%', bottom: '2%', width: '26%' },
-      zIndex: 18,
-      transformOrigin: '50% 100%',
-      imgTransform: 'rotate(-10deg)',
-    },
-    {
-      id: 'bloom-side-r3',
-      seqId: 'flowers',
-      src: bloomDahlia,
-      style: { left: '86%', bottom: '2%', width: '26%' },
-      zIndex: 18,
-      transformOrigin: '50% 100%',
-      imgTransform: 'scaleX(-1) rotate(-10deg)',
-    },
 
-    // Back row of bottom carpet (soft clusters covering the joglo base edge)
+    // Back row of bottom carpet (ordered outer -> inner / root -> edge)
     {
       id: 'bloom-back-1',
       seqId: 'flowers',
       src: bloomCluster,
-      style: { left: '-6%', bottom: '1%', width: '36%' },
+      style: { left: '-5%', bottom: '1%', width: '32%' },
       zIndex: 15,
       transformOrigin: '50% 100%',
       imgTransform: 'rotate(-4deg)',
@@ -454,7 +403,7 @@ export const openSequence: OpenSequenceConfig = {
       id: 'bloom-back-2',
       seqId: 'flowers',
       src: bloomCluster,
-      style: { left: '22%', bottom: '1%', width: '36%' },
+      style: { left: '22%', bottom: '1%', width: '32%' },
       zIndex: 15,
       transformOrigin: '50% 100%',
       imgTransform: 'scaleX(-1) rotate(3deg)',
@@ -463,7 +412,7 @@ export const openSequence: OpenSequenceConfig = {
       id: 'bloom-back-3',
       seqId: 'flowers',
       src: bloomCluster,
-      style: { left: '48%', bottom: '1%', width: '36%' },
+      style: { left: '48%', bottom: '1%', width: '32%' },
       zIndex: 15,
       transformOrigin: '50% 100%',
       imgTransform: 'rotate(-3deg)',
@@ -472,56 +421,74 @@ export const openSequence: OpenSequenceConfig = {
       id: 'bloom-back-4',
       seqId: 'flowers',
       src: bloomCluster,
-      style: { left: '70%', bottom: '1%', width: '36%' },
+      style: { left: '72%', bottom: '1%', width: '32%' },
       zIndex: 15,
       transformOrigin: '50% 100%',
       imgTransform: 'scaleX(-1) rotate(4deg)',
     },
 
-    // Mid-depth blooms (dark maroon dahlias + rose clusters for contrast)
+    // Mid-depth blooms (compact maroon dahlias + rose clusters)
     {
       id: 'bloom-mid-1',
       seqId: 'flowers',
       src: bloomDahlia,
-      style: { left: '12%', bottom: '1%', width: '23%' },
+      style: { left: '-6%', bottom: '0%', width: '20%' },
+      zIndex: 17,
+      transformOrigin: '50% 100%',
+      imgTransform: 'rotate(-10deg)',
+    },
+    {
+      id: 'bloom-mid-2',
+      seqId: 'flowers',
+      src: bloomDahlia,
+      style: { left: '14%', bottom: '-1%', width: '19%' },
       zIndex: 17,
       transformOrigin: '50% 100%',
       imgTransform: 'rotate(-12deg)',
     },
     {
-      id: 'bloom-mid-2',
+      id: 'bloom-mid-3',
       seqId: 'flowers',
       src: bloomRight,
-      style: { left: '31%', bottom: '1%', width: '24%' },
+      style: { left: '34%', bottom: '-1%', width: '20%' },
       zIndex: 17,
       transformOrigin: '50% 100%',
       imgTransform: 'rotate(8deg)',
     },
     {
-      id: 'bloom-mid-3',
+      id: 'bloom-mid-4',
       seqId: 'flowers',
       src: bloomDahlia,
-      style: { left: '46%', bottom: '0%', width: '23%' },
+      style: { left: '52%', bottom: '-2%', width: '19%' },
       zIndex: 17,
       transformOrigin: '50% 100%',
       imgTransform: 'rotate(10deg)',
     },
     {
-      id: 'bloom-mid-4',
+      id: 'bloom-mid-5',
       seqId: 'flowers',
       src: bloomDahlia,
-      style: { left: '66%', bottom: '1%', width: '23%' },
+      style: { left: '71%', bottom: '-1%', width: '19%' },
       zIndex: 17,
       transformOrigin: '50% 100%',
       imgTransform: 'scaleX(-1) rotate(-12deg)',
     },
+    {
+      id: 'bloom-mid-6',
+      seqId: 'flowers',
+      src: bloomDahlia,
+      style: { left: '86%', bottom: '0%', width: '20%' },
+      zIndex: 17,
+      transformOrigin: '50% 100%',
+      imgTransform: 'scaleX(-1) rotate(-10deg)',
+    },
 
-    // Front row (tucked lower for depth + cream/blush/rose highlights)
+    // Front row (lower edge accents)
     {
       id: 'bloom-front-1',
       seqId: 'flowers',
       src: bloomCream,
-      style: { left: '-6%', bottom: '-8%', width: '26%' },
+      style: { left: '-5%', bottom: '-9%', width: '21%' },
       zIndex: 19,
       transformOrigin: '50% 100%',
       imgTransform: 'rotate(-14deg)',
@@ -529,252 +496,301 @@ export const openSequence: OpenSequenceConfig = {
     {
       id: 'bloom-front-2',
       seqId: 'flowers',
-      src: bloomLeft,
-      style: { left: '10%', bottom: '-16%', width: '18%' },
-      zIndex: 19,
-      transformOrigin: '50% 100%',
-      imgTransform: 'rotate(12deg)',
-    },
-    {
-      id: 'bloom-front-3',
-      seqId: 'flowers',
       src: bloomCenter,
-      style: { left: '22%', bottom: '-7%', width: '25%' },
+      style: { left: '16%', bottom: '-8%', width: '21%' },
       zIndex: 19,
       transformOrigin: '50% 100%',
       imgTransform: 'rotate(-8deg)',
     },
     {
-      id: 'bloom-front-4',
+      id: 'bloom-front-3',
       seqId: 'flowers',
       src: bloomCream,
-      style: { left: '39%', bottom: '-8%', width: '24%' },
+      style: { left: '39%', bottom: '-9%', width: '20%' },
       zIndex: 20,
       transformOrigin: '50% 100%',
       imgTransform: 'rotate(6deg)',
     },
     {
-      id: 'bloom-front-5',
+      id: 'bloom-front-4',
       seqId: 'flowers',
       src: bloomRight,
-      style: { left: '54%', bottom: '-6%', width: '26%' },
+      style: { left: '58%', bottom: '-8%', width: '21%' },
       zIndex: 19,
       transformOrigin: '50% 100%',
       imgTransform: 'scaleX(-1) rotate(12deg)',
     },
     {
-      id: 'bloom-front-6',
-      seqId: 'flowers',
-      src: bloomLeft,
-      style: { left: '72%', bottom: '-16%', width: '18%' },
-      zIndex: 19,
-      transformOrigin: '50% 100%',
-      imgTransform: 'scaleX(-1) rotate(12deg)',
-    },
-    {
-      id: 'bloom-front-7',
+      id: 'bloom-front-5',
       seqId: 'flowers',
       src: bloomCream,
-      style: { left: '80%', bottom: '-8%', width: '26%' },
+      style: { left: '81%', bottom: '-9%', width: '21%' },
       zIndex: 20,
       transformOrigin: '50% 100%',
       imgTransform: 'scaleX(-1) rotate(-14deg)',
     },
   ],
 
-  // Opening foreground trees & banana leaves covering the joglo at t=0,
-  // parting one-by-one before the joglo pulls back.
+  // 3 full-coverage opening curtain layers:
+  // 0..0.7s: sweep/grow in to mask the fading cover
+  // 0.7..1.9s: part outward to left/right while scaling up (parallax), banana swings from its root
   curtain: [
-    {
-      id: 'curtain-banana-left',
-      seqId: 'curtain-banana-left',
-      src: banana,
-      style: { left: '-36%', top: '14%', width: '105%' },
-      zIndex: 21,
-      transformOrigin: '0% 50%',
-      imgTransform: 'rotate(54deg)',
-    },
     {
       id: 'curtain-banana-right',
       seqId: 'curtain-banana-right',
       src: banana,
-      style: { left: '31%', top: '16%', width: '105%' },
+      style: { left: '-12%', bottom: '-10%', width: '175%' },
+      zIndex: 21,
+      transformOrigin: '88% 92%',
+      imgTransform: 'scaleX(-1) rotate(12deg)',
+    },
+    {
+      id: 'curtain-banana-left',
+      seqId: 'curtain-banana-left',
+      src: banana,
+      style: { left: '-60%', bottom: '-10%', width: '175%' },
       zIndex: 22,
-      transformOrigin: '100% 50%',
-      imgTransform: 'scaleX(-1) rotate(54deg)',
+      transformOrigin: '12% 92%',
+      imgTransform: 'rotate(12deg)',
     },
     {
       id: 'curtain-tree-right',
       seqId: 'curtain-tree-right',
       src: canopyMaroon,
-      style: { left: '14%', bottom: '2%', width: '104%' },
+      style: { left: '-14%', bottom: '-8%', width: '178%' },
       zIndex: 23,
       transformOrigin: '80% 80%',
-      imgTransform: 'scaleX(-1) rotate(-8deg)',
     },
     {
       id: 'curtain-tree-left',
       seqId: 'curtain-tree-left',
-      src: canopyDeep,
-      style: { left: '-18%', bottom: '2%', width: '104%' },
+      src: canopyLush,
+      style: { left: '-58%', bottom: '-8%', width: '178%' },
       zIndex: 24,
       transformOrigin: '20% 80%',
-      imgTransform: 'rotate(8deg)',
-    },
-    {
-      id: 'curtain-bush-front',
-      seqId: 'curtain-bush-front',
-      src: canopyLush,
-      style: { left: '-12%', bottom: '-6%', width: '124%' },
-      zIndex: 25,
-      transformOrigin: '50% 90%',
-    },
-    {
-      id: 'curtain-canopy-top',
-      seqId: 'curtain-canopy-top',
-      src: canopyLush,
-      style: { left: '-14%', top: '-18%', width: '128%' },
-      zIndex: 26,
-      transformOrigin: '50% 10%',
-      imgTransform: 'rotate(180deg)',
     },
   ],
 
   layers: [
-    // 0.00–0.65s: cover fades out revealing the lush foreground trees & banana curtain.
+    // 0.00–0.75s: cover card fades out while opening foliage sweeps in to cover the frame.
     {
       target: '[data-seq="cover"]',
       from: { opacity: 1, scale: 1 },
-      to: { opacity: 0, scale: 1.04 },
+      to: { opacity: 0, scale: 1.05 },
       startS: 0,
-      durationS: 0.65,
+      durationS: 0.75,
       ease: 'power2.out',
     },
 
-    // 0.20–1.95s: foreground trees & banana leaves part one-by-one BEFORE the joglo zooms out.
-    {
-      target: '[data-seq="curtain-bush-front"]',
-      from: { opacity: 1, yPercent: 0, scale: 1 },
-      to: { opacity: 0, yPercent: 34, scale: 1.14 },
-      startS: 0.2,
-      durationS: 0.75,
-      ease: 'power2.inOut',
-    },
+    // --- Close-up curtain sweep-in (0.00–0.65s) ---
     {
       target: '[data-seq="curtain-tree-left"]',
-      from: { opacity: 1, xPercent: 0, yPercent: 0, scale: 1 },
-      to: { opacity: 0, xPercent: -55, yPercent: 18, scale: 1.08 },
-      startS: 0.42,
-      durationS: 0.82,
+      from: { opacity: 0.25, xPercent: -32, scale: 0.9 },
+      to: { opacity: 1, xPercent: 0, scale: 1.08 },
+      startS: 0,
+      durationS: 0.55,
+      ease: 'power2.out',
+    },
+    {
+      target: '[data-seq="curtain-tree-right"]',
+      from: { opacity: 0.25, xPercent: 32, scale: 0.9 },
+      to: { opacity: 1, xPercent: 0, scale: 1.08 },
+      startS: 0.05,
+      durationS: 0.55,
+      ease: 'power2.out',
+    },
+    {
+      target: '[data-seq="curtain-banana-left"]',
+      from: { opacity: 0.2, xPercent: -25, rotation: -12, scale: 0.95 },
+      to: { opacity: 1, xPercent: 0, rotation: 0, scale: 1.06 },
+      startS: 0.08,
+      durationS: 0.58,
+      ease: 'power2.out',
+    },
+    {
+      target: '[data-seq="curtain-banana-right"]',
+      from: { opacity: 0.2, xPercent: 25, rotation: 12, scale: 0.95 },
+      to: { opacity: 1, xPercent: 0, rotation: 0, scale: 1.06 },
+      startS: 0.12,
+      durationS: 0.58,
+      ease: 'power2.out',
+    },
+
+    // --- Part outward while scaling up (0.72–1.95s, overlapped) before/into joglo zoom-out ---
+    {
+      target: '[data-seq="curtain-tree-left"]',
+      from: { xPercent: 0, scale: 1.08, opacity: 1 },
+      to: { xPercent: -95, scale: 2.35, opacity: 0 },
+      startS: 0.72,
+      durationS: 0.95,
       ease: 'power2.inOut',
     },
     {
       target: '[data-seq="curtain-tree-right"]',
-      from: { opacity: 1, xPercent: 0, yPercent: 0, scale: 1 },
-      to: { opacity: 0, xPercent: 55, yPercent: 18, scale: 1.08 },
-      startS: 0.62,
-      durationS: 0.82,
+      from: { xPercent: 0, scale: 1.08, opacity: 1 },
+      to: { xPercent: 95, scale: 2.35, opacity: 0 },
+      startS: 0.86,
+      durationS: 0.95,
       ease: 'power2.inOut',
     },
     {
       target: '[data-seq="curtain-banana-right"]',
-      from: { opacity: 1, xPercent: 0, yPercent: 0, rotation: 0 },
-      to: { opacity: 0, xPercent: 60, yPercent: -10, rotation: 10 },
-      startS: 0.82,
-      durationS: 0.85,
+      from: { xPercent: 0, rotation: 0, scale: 1.06, opacity: 1 },
+      to: { xPercent: 52, rotation: 34, scale: 2.05, opacity: 0 },
+      startS: 1.02,
+      durationS: 0.92,
       ease: 'power2.inOut',
     },
     {
       target: '[data-seq="curtain-banana-left"]',
-      from: { opacity: 1, xPercent: 0, yPercent: 0, rotation: 0 },
-      to: { opacity: 0, xPercent: -60, yPercent: -10, rotation: -10 },
-      startS: 1.02,
-      durationS: 0.85,
-      ease: 'power2.inOut',
-    },
-    {
-      target: '[data-seq="curtain-canopy-top"]',
-      from: { opacity: 1, yPercent: 0, scale: 1 },
-      to: { opacity: 0, yPercent: -48, scale: 1.08 },
-      startS: 1.12,
-      durationS: 0.78,
+      from: { xPercent: 0, rotation: 0, scale: 1.06, opacity: 1 },
+      to: { xPercent: -52, rotation: -34, scale: 2.05, opacity: 0 },
+      startS: 1.18,
+      durationS: 0.92,
       ease: 'power2.inOut',
     },
 
-    // 1.35–3.35s: joglo zooms out (camera pull-back) AFTER the curtain trees part.
+    // --- Synchronized camera pull-back (1.60–3.60s) with depth parallax around 50% 62% ---
+    // Sky rig: shallow depth (1.25 -> 1)
     {
-      target: '[data-seq="scene"]',
-      from: { scale: 1.95, yPercent: -28 },
-      to: { scale: 1, yPercent: 0 },
-      startS: 1.35,
+      target: '[data-seq="sky-cam"]',
+      from: { scale: 1.25 },
+      to: { scale: 1 },
+      startS: 1.6,
       durationS: 2.0,
       ease: 'power2.inOut',
+      transformOrigin: '50% 62%',
     },
-
-    // 1.85–3.25s: far foggy trees fade in behind the joglo.
+    // Far trees: mid depth (1.55 -> 1)
     {
       target: '[data-seq="far"]',
-      from: { opacity: 0, scale: 1.08 },
-      to: { opacity: 1, scale: 1 },
-      startS: 1.85,
-      durationS: 1.3,
-      ease: 'power2.out',
-      staggerS: 0.14,
-    },
-
-    // 2.15–3.65s: flanking banana plants enter from sides.
-    {
-      target: '[data-seq="banana"]',
-      from: { scale: 0.72, opacity: 0 },
+      from: { scale: 1.55, opacity: 0.45 },
       to: { scale: 1, opacity: 1 },
-      startS: 2.15,
-      durationS: 1.35,
-      ease: 'power2.out',
-      staggerS: 0.1,
+      startS: 1.6,
+      durationS: 2.0,
+      ease: 'power2.inOut',
+      transformOrigin: '50% 62%',
     },
-
-    // 2.35–4.15s: stacked canopy frame grows in around top & sides.
+    // Joglo: hero subject zoomed in (1.95 -> 1, shifted down into view when zoomed)
     {
-      target: '[data-seq="mid"]',
-      from: { scale: 0.78, opacity: 0 },
-      to: { scale: 1, opacity: 1 },
-      startS: 2.35,
-      durationS: 1.35,
-      ease: 'power2.out',
-      staggerS: 0.04,
+      target: '[data-seq="scene"]',
+      from: { scale: 1.95, yPercent: -24 },
+      to: { scale: 1, yPercent: 0 },
+      startS: 1.6,
+      durationS: 2.0,
+      ease: 'power2.inOut',
+      transformOrigin: '50% 62%',
     },
 
-    // 2.65–4.35s: dense flower carpet rises & blooms along the bottom.
+    // --- Slow batik reveal in upper sky (4.00–7.40s) ---
     {
-      target: '[data-seq="flowers"]',
-      from: { scale: 0.65, yPercent: 16, opacity: 0 },
-      to: { scale: 1, yPercent: 0, opacity: 1 },
-      startS: 2.65,
-      durationS: 1.25,
-      ease: 'power2.out',
-      staggerS: 0.04,
+      target: '[data-seq="batik"]',
+      from: { opacity: 0, yPercent: -4 },
+      to: { opacity: 0.68, yPercent: 0 },
+      startS: 4.0,
+      durationS: 3.4,
+      ease: 'power1.out',
     },
 
-    // 3.10–4.75s is the butterflies' fly-in (added from ButterflyField).
-    // 3.55–4.65s: content container fades in.
+    // --- Hero text enters around 7.00s (scroll unlocked at 8.00s) ---
     {
       target: '[data-seq="content"]',
       from: { opacity: 0 },
       to: { opacity: 1 },
-      startS: 3.55,
-      durationS: 1.1,
+      startS: 6.9,
+      durationS: 0.9,
       ease: 'power2.out',
     },
-
-    // 3.75–5.05s: hero text enters line-by-line with stagger.
     {
       target: '[data-seq="content"] .content__hero > *',
-      from: { opacity: 0, y: 24 },
+      from: { opacity: 0, y: 22 },
       to: { opacity: 1, y: 0 },
-      startS: 3.75,
-      durationS: 0.9,
+      startS: 7.0,
+      durationS: 1.2,
       ease: 'power3.out',
+      staggerS: 0.18,
+    },
+  ],
+
+  // Botanical growth system (root scale + settle rotation, 15% initial opacity, staggered from base outward).
+  growGroups: [
+    // Flanking banana plants rise from their roots right as camera finishes pulling back
+    {
+      ids: ['banana-left', 'banana-right'],
+      fromScale: 0.25,
+      fromRotationDeg: 8,
+      startS: 3.3,
+      durationS: 1.5,
+      staggerS: 0.14,
+      ease: 'power3.out',
+    },
+    // Bottom carpet grows from root/center outward and upward
+    {
+      ids: [
+        'bloom-back-2',
+        'bloom-back-3',
+        'bloom-back-1',
+        'bloom-back-4',
+        'bloom-mid-3',
+        'bloom-mid-4',
+        'bloom-mid-2',
+        'bloom-mid-5',
+        'bloom-mid-1',
+        'bloom-mid-6',
+        'bloom-front-3',
+        'bloom-front-2',
+        'bloom-front-4',
+        'bloom-front-1',
+        'bloom-front-5',
+      ],
+      fromScale: 0.18,
+      fromRotationDeg: 7,
+      startS: 3.7,
+      durationS: 1.35,
+      staggerS: 0.08,
+      ease: 'power3.out',
+    },
+    // Side flowers climb upward from the base
+    {
+      ids: [
+        'bloom-side-l2',
+        'bloom-side-r2',
+        'bloom-side-l1',
+        'bloom-side-r1',
+        'bloom-side-l0',
+        'bloom-side-r0',
+      ],
+      fromScale: 0.2,
+      fromRotationDeg: 9,
+      startS: 4.5,
+      durationS: 1.4,
+      staggerS: 0.14,
+      ease: 'power3.out',
+    },
+    // Mid-side & upper-side canopy frame grows sequentially up to top corners
+    {
+      ids: [
+        'canopy-ml-low',
+        'canopy-mr-low',
+        'canopy-ml-main',
+        'canopy-mr-main',
+        'canopy-sl-gold-2',
+        'canopy-sr-gold-2',
+        'canopy-sl-gold-1',
+        'canopy-sr-gold-1',
+        'canopy-sl-orchid',
+        'canopy-sr-orchid',
+        'canopy-tl-inner',
+        'canopy-tr-inner',
+        'canopy-tl-outer',
+        'canopy-tr-outer',
+      ],
+      fromScale: 0.22,
+      fromRotationDeg: 6,
+      startS: 5.1,
+      durationS: 1.45,
       staggerS: 0.12,
+      ease: 'power3.out',
     },
   ],
 }

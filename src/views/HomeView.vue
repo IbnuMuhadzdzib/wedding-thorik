@@ -181,7 +181,7 @@ onBeforeUnmount(unlock)
   box-sizing: border-box;
   width: 100%;
   min-height: 100vh;
-  padding: 10.8vh 3.75rem 36vh;
+  padding: 10.8vh 18% 36vh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -240,7 +240,7 @@ onBeforeUnmount(unlock)
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: 1.3rem;
+  font-size: clamp(1.05rem, 4.4vw, 1.3rem);
   letter-spacing: 0.08em;
   color: var(--color-ink);
 }
@@ -293,6 +293,8 @@ onBeforeUnmount(unlock)
 
 <style>
 /* will-change only while the sequence is animating (removed when it completes). */
+.is-opening [data-seq='sky-cam'],
+.is-opening [data-seq='batik'],
 .is-opening [data-seq='scene'],
 .is-opening [data-seq='far'],
 .is-opening [data-seq='mid'],
