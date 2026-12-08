@@ -3,19 +3,25 @@
  *
  * Guards against regressions where one surface (cover, hero, generator, OG)
  * still uses a different nickname. Fails when the canonical pair is missing or
- * when the old "second word of full name" nickname is rendered as a couple name.
+ * when any other word of the couples' full names is rendered as a couple name
+ * (the groom's old nickname was the first word of his full name).
  */
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
 import { invitation } from '../src/data/invitation.ts'
 
-const couple = `${invitation.groom.nickname} & ${invitation.bride.nickname}`
-const altNicknames = [invitation.groom, invitation.bride]
-  .map((person) => person.fullName.trim().split(/\s+/)[1])
-  .filter((word) => word && word !== invitation.groom.nickname && word !== invitation.bride.nickname)
+const canonicalNicknames = [invitation.groom.nickname, invitation.bride.nickname]
+const couple = canonicalNicknames.join(' & ')
+const altNicknames = [
+  ...new Set(
+    [invitation.groom, invitation.bride]
+      .flatMap((person) => person.fullName.trim().split(/\s+/))
+      .filter((word) => word && !canonicalNicknames.includes(word)),
+  ),
+]
 
-const knownNicknames = [invitation.groom.nickname, invitation.bride.nickname, ...altNicknames]
+const knownNicknames = [...canonicalNicknames, ...altNicknames]
 const escapeRe = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const altPattern = altNicknames.map(escapeRe).join('|')
 const knownPattern = knownNicknames.map(escapeRe).join('|')

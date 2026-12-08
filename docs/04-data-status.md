@@ -17,7 +17,7 @@ Status yang digunakan:
 | `eyebrow` | Teks pembuka hero & cover | perlu dikonfirmasi |
 | `hashtag` | Tagar acara pasangan | belum dari klien |
 | `groom.fullName` | Nama lengkap mempelai pria | sudah diterima |
-| `groom.nickname` | Nama panggilan mempelai pria (nilai sementara, perlu dikonfirmasi klien) | perlu dikonfirmasi |
+| `groom.nickname` | Nama panggilan mempelai pria (dikonfirmasi klien; sebelumnya sempat memakai kata pertama nama lengkap) | sudah dikonfirmasi klien |
 | `groom.childOrderText` | Keterangan urutan anak mempelai pria | sudah diterima |
 | `groom.father.name` / `deceased` | Nama ayah mempelai pria + penanda almarhum | sudah diterima |
 | `groom.mother.name` | Nama ibu mempelai pria | sudah diterima |
@@ -79,7 +79,7 @@ Hal-hal yang perlu ditanyakan/dikonfirmasi ke klien sebelum finalisasi:
 2. Jam mulai & selesai **resepsi** (WIB) serta apakah ada lebih dari satu sesi.
 3. Ejaan **"puteri/putri"** pada keterangan urutan anak mempelai wanita.
 4. Ejaan **alamat resepsi** (penulisan singkatan jalan dan format penomoran RT/RW, serta apakah ingin mencantumkan nama tempat/kediaman secara eksplisit).
-5. **Nama panggilan mempelai** yang diinginkan pada cover, monogram, dan hero.
+5. **Nama panggilan mempelai wanita** untuk cover, monogram, dan hero (nama panggilan mempelai pria sudah dikonfirmasi: diambil dari nama lengkap, bukan kata pertama).
 6. Apakah pilihan **ayat** (QS. Ar-Rum: 21) dan **doa pengantin** sudah sesuai keinginan klien.
 7. **Hashtag** acara dan **akun Instagram** kedua mempelai (jika ingin ditampilkan).
 8. **Informasi parkir** di lokasi acara (jika ingin ditampilkan).
