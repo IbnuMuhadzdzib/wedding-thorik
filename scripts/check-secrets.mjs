@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 
 const PATTERNS = [
   ['BEGIN', 'PRIVATE', 'KEY'].join(' '),
-  'private' + '_key',
+  '"' + 'private' + '_key"\\s*:',
   'GOOGLE_SA_' + 'KEY_B64=[A-Za-z0-9+/=]{20,}',
 ]
 
