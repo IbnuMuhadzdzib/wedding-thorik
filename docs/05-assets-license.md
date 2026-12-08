@@ -49,6 +49,7 @@ Alur: `assets-source/` → `scripts/assets.config.mjs` (ukuran target, grading, 
 | `flower-5.webp` | 625×350 | ya | Kluster bunga blush tepi bawah datar, bersih. | sumber: belum diisi user · **belum dicek** |
 | `flower-7.webp` | 980×980 | ya | Bunga 3 kuntum biru, bersih. Di-grade ke krem-blush hangat. | sumber: belum diisi user · **belum dicek** |
 | `flower-8.png` | 2362×2362 | ya | Dahlia merah besar, bersih. Di-grade ke maroon tua. | sumber: belum diisi user · **belum dicek** |
+| `maker/favicon.png` | 900×772 | ya | Ikon daun Teh Dev milik user sendiri (`Ibnu Alif Muhadzdzib`). Dipangkas tepi transparan & di-pad ke persegi WebP 96×96 & 192×192. | **milik user sendiri (`Ibnu Alif Muhadzdzib`) · bersih** |
 
 ### Aset terpakai (output produksi)
 
@@ -76,6 +77,8 @@ Alur: `assets-source/` → `scripts/assets.config.mjs` (ukuran target, grading, 
 | `tree-11` | `tree-11.webp` | 850×850 | 0,72 | hue −10 · sat 0,74 · brightness 0,74 | kanopi maroon sudut & samping | ✅ |
 | `tree-12` | `tree-12.webp` | 850×850 | 0,72 | sat 0,22 · brightness 1,14 · tint `#dfc699` 62% | kanopi krem-emas samping atas | ✅ |
 | `joglo` | `joglo.webp` | 735×410 | 0,30 | fade bawah 8% (tepi keras) · tanpa perubahan warna | background utama (z 2) | ✅ |
+| `teh-dev-96` | `src/assets/maker/teh-dev-96.webp` | 96×96 | 0,01 | trim tepi transparan + pad persegi WebP (dari `assets-source/maker/favicon.png`) | ikon tombol Teh Dev di footer (1x), milik user (`Ibnu Alif Muhadzdzib`) | ✅ |
+| `teh-dev-192` | `src/assets/maker/teh-dev-192.webp` | 192×192 | 0,04 | trim tepi transparan + pad persegi WebP (dari `assets-source/maker/favicon.png`) | ikon tombol Teh Dev di footer (2x/3x), milik user (`Ibnu Alif Muhadzdzib`) | ✅ |
 
 - Total payload scene **837 KB** (semua layer di-decode sebelum cover tampil), decode total **≈17 MB**, layer terbesar **1,21 MP** — di bawah batas 4 MP / ±60 MB.
 - Gate deploy: `npm run check:assets` **gagal (exit 1)** selama masih ada 4 aset ber-watermark di atas.
@@ -95,6 +98,6 @@ Alur: `assets-source/` → `scripts/assets.config.mjs` (ukuran target, grading, 
 | `src/assets/butterfly.svg` | **Placeholder sementara** (Fase 3), kupu-kupu netral digambar sendiri; digantikan oleh varian dua-sayap di Fase 5c. |
 | `src/assets/butterfly-wing.svg` & `butterfly-body.svg` | **Placeholder sementara** (Fase 5c): sayap kiri tampak-atas + badan; sayap kanan memakai cermin horizontal (`scaleX(-1)`) sehingga aset tampak-atas berlisensi nanti cukup dibelah dua. |
 | Plat langit & pola batik kawung (CSS/SVG inline di `SceneBackground.vue`) | **Placeholder sementara** (Fase 5b): gradien krem hangat berawan + noise SVG + motif geometris kawung tipis di bagian atas. Belum ada aset raster/SVG gratis berlisensi jelas untuk A2/langit; dibuat sementara dengan CSS/SVG agar komposisi hero sesuai palet terang referensi sebelum mencari aset final. |
-| Ikon UI inline SVG (Fase 2, 6, 7: amplop, musik, Instagram, rumah, pin peta, salin, centang, kado, parkir, panah) | Digambar minimal sebagai SVG inline di komponen (`Cover.vue`, `MusicToggle.vue`, `EventCard.vue`, `CoupleSection.vue`, `GiftSection.vue`, `ParkingSection.vue`, `FooterSection.vue`) untuk menghindari ketergantungan paket ikon tambahan sebelum aset A11 disourcing. Ornamen section Fase 7 memakai ulang aset scene bebas watermark yang sudah ada (`flower-4.webp`, `flower-7.webp`, `flower-8.webp`, `canopy-2.webp`). |
+| Ikon UI inline SVG (Fase 2, 6, 7, Kredit Pembuat: amplop, musik, Instagram, rumah, pin peta, salin, centang, kado, parkir, panah, tautan portofolio, WhatsApp) | Digambar minimal sebagai SVG inline di komponen (`Cover.vue`, `MusicToggle.vue`, `EventCard.vue`, `CoupleSection.vue`, `GiftSection.vue`, `ParkingSection.vue`, `FooterSection.vue`, `MakerCredit.vue`) untuk menghindari ketergantungan paket ikon tambahan sebelum aset A11 disourcing. Ornamen section Fase 7 memakai ulang aset scene bebas watermark yang sudah ada (`flower-4.webp`, `flower-7.webp`, `flower-8.webp`, `canopy-2.webp`). |
 
 Placeholder Fase 4 (`src/assets/placeholders/*.svg`) sudah dihapus dan diganti aset asli di Fase 5.

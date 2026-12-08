@@ -17,7 +17,7 @@ Status yang digunakan:
 | `eyebrow` | Teks pembuka hero & cover | perlu dikonfirmasi |
 | `hashtag` | Tagar acara pasangan | belum dari klien |
 | `groom.fullName` | Nama lengkap mempelai pria | sudah diterima |
-| `groom.nickname` | Nama panggilan mempelai pria (kata pertama nama lengkap) | perlu dikonfirmasi |
+| `groom.nickname` | Nama panggilan mempelai pria | sudah diterima |
 | `groom.childOrderText` | Keterangan urutan anak mempelai pria | sudah diterima |
 | `groom.father.name` / `deceased` | Nama ayah mempelai pria + penanda almarhum | sudah diterima |
 | `groom.mother.name` | Nama ibu mempelai pria | sudah diterima |
@@ -83,6 +83,10 @@ Hal-hal yang perlu ditanyakan/dikonfirmasi ke klien sebelum finalisasi:
 8. **Informasi parkir** di lokasi acara (jika ingin ditampilkan).
 9. Kepastian apakah undangan ditujukan kepada **semua tamu untuk kedua acara sekaligus** (akad & resepsi) atau perlu pemisahan tamu/undangan.
 10. Pilihan **lagu/musik latar** (serta info e-wallet / alamat kirim kado fisik bila ingin ditambahkan).
+
+## Aset Tab Browser
+
+- `public/favicon.svg`: **perlu favicon bertema pernikahan** sebelum rilis (jangan menggunakan ikon daun pembuat untuk tab undangan).
 
 ## Validasi Otomatis Sebelum Deploy
 

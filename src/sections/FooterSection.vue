@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
+import MakerCredit from '../components/MakerCredit.vue'
 import { useReveal } from '../composables/useReveal'
 import { invitation } from '../data/invitation'
 
@@ -28,6 +29,8 @@ const initials = computed(() => {
         {{ invitation.music.title }}
       </p>
     </div>
+
+    <MakerCredit />
   </footer>
 </template>
 

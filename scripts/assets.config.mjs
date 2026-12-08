@@ -245,4 +245,28 @@ export const assets = [
     gradientMap: { shadow: '#2b1815', mid: '#9c6e55', highlight: '#f3e3d3', strength: 0.24, preserveGreen: true },
     grade: {},
   },
+
+  // --- Maker brand icons (user-owned, trimmed + square-padded WebP) ---
+  {
+    id: 'teh-dev-96',
+    src: 'maker/favicon.png',
+    outDir: 'src/assets/maker',
+    trimSquareSize: 96,
+    webpQuality: 70,
+    webpAlphaQuality: 70,
+    licenseCleared: true,
+    owner: 'user',
+    stage: 'lazy',
+  },
+  {
+    id: 'teh-dev-192',
+    src: 'maker/favicon.png',
+    outDir: 'src/assets/maker',
+    trimSquareSize: 192,
+    webpQuality: 62,
+    webpAlphaQuality: 65,
+    licenseCleared: true,
+    owner: 'user',
+    stage: 'lazy',
+  },
 ]

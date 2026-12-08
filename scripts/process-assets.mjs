@@ -12,7 +12,7 @@ import sharp from 'sharp'
 import { assets } from './assets.config.mjs'
 
 const SRC_DIR = path.resolve('assets-source')
-const OUT_DIR = path.resolve('src/assets/scene')
+const DEFAULT_OUT_DIR = path.resolve('src/assets/scene')
 
 function hexToRgb(hex) {
   const h = hex.replace('#', '')
@@ -38,6 +38,41 @@ function sampleTriGradient(shadow, mid, highlight, t) {
 
 async function processAsset(cfg) {
   const srcPath = path.join(SRC_DIR, cfg.src)
+  const outDir = cfg.outDir ? path.resolve(cfg.outDir) : DEFAULT_OUT_DIR
+  await mkdir(outDir, { recursive: true })
+  const outPath = path.join(outDir, `${cfg.id}.webp`)
+
+  // Square icon pipeline: trim transparent border -> pad/contain to square WebP.
+  if (cfg.trimSquareSize) {
+    const sizePx = cfg.trimSquareSize
+    const trimmed = await sharp(srcPath).rotate().trim().toBuffer()
+    await sharp(trimmed)
+      .resize(sizePx, sizePx, {
+        fit: 'contain',
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      })
+      .webp({
+        quality: cfg.webpQuality ?? 72,
+        alphaQuality: cfg.webpAlphaQuality ?? 70,
+        preset: 'icon',
+        effort: 6,
+      })
+      .toFile(outPath)
+
+    const { size } = await stat(outPath)
+    const decodedMB = (sizePx * sizePx * 4) / 1024 / 1024
+    return {
+      id: cfg.id,
+      width: sizePx,
+      height: sizePx,
+      mp: +((sizePx * sizePx) / 1e6).toFixed(3),
+      bytes: size,
+      decodedMB: +decodedMB.toFixed(2),
+      stage: cfg.stage,
+      licenseCleared: cfg.licenseCleared,
+    }
+  }
+
   let img = sharp(srcPath).rotate()
 
   if (cfg.targetHeight) {
@@ -121,7 +156,6 @@ async function processAsset(cfg) {
     }
   }
 
-  const outPath = path.join(OUT_DIR, `${cfg.id}.webp`)
   await sharp(data, { raw: { width, height, channels: 4 } })
     .webp({ quality: 82, effort: 5 })
     .toFile(outPath)
@@ -131,7 +165,7 @@ async function processAsset(cfg) {
   return { id: cfg.id, width, height, mp: +((width * height) / 1e6).toFixed(3), bytes: size, decodedMB: +decodedMB.toFixed(2), stage: cfg.stage, licenseCleared: cfg.licenseCleared }
 }
 
-await mkdir(OUT_DIR, { recursive: true })
+await mkdir(DEFAULT_OUT_DIR, { recursive: true })
 
 const results = []
 let criticalBytes = 0
