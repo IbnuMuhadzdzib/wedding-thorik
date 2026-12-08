@@ -90,9 +90,10 @@ const enabledSections = computed(() =>
 const {
   hasAudio,
   isPlaying: isMusicPlaying,
+  prepareBuffering,
   start: startMusic,
   toggle: toggleMusic,
-} = useAudio(invitation.music.src)
+} = useAudio(invitation.music)
 
 const mainRef = ref<HTMLElement | null>(null)
 const sectionRefs = ref<Record<string, { focus?: () => void } | null>>({})
@@ -117,6 +118,7 @@ watch(ready, (isReady) => {
   } else {
     phase.value = 'ready'
   }
+  prepareBuffering()
 })
 
 /**

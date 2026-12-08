@@ -50,7 +50,7 @@ Status yang digunakan:
 | `rsvpTitle` / `rsvpSubtitle` | Judul & subjudul section RSVP & ucapan | perlu dikonfirmasi |
 | `closing` | Kalimat penutup undangan | perlu dikonfirmasi |
 | `footerCredit` | Teks kredit footer | perlu dikonfirmasi |
-| `music.src` / `music.title` | File & judul musik latar | belum dari klien |
+| `music.enabled` / `music.title` / `music.artist` | Pengaturan musik latar, judul, dan artis (file di `src/assets/bgm/`) | belum dari klien |
 
 ## Status Section (`sections[]`)
 

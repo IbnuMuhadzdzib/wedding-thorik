@@ -15,45 +15,15 @@ defineEmits<{
     class="music-toggle"
     :class="{ 'is-playing': isPlaying, 'is-elevated': elevated }"
     type="button"
-    :aria-label="isPlaying ? 'Jeda musik latar' : 'Putar musik latar'"
+    :aria-label="isPlaying ? 'Matikan musik' : 'Nyalakan musik'"
     :aria-pressed="isPlaying"
     @click="$emit('toggle')"
   >
-    <span class="music-toggle__icon" aria-hidden="true">
-      <svg v-if="isPlaying" width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <path
-          d="M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"
-          fill="currentColor"
-        />
-        <path
-          d="M9 17.5V6.5l10-2v11"
-          stroke="currentColor"
-          stroke-width="1.9"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-      <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <path
-          d="M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"
-          fill="currentColor"
-          opacity="0.55"
-        />
-        <path
-          d="M9 17.5V6.5l10-2v11"
-          stroke="currentColor"
-          stroke-width="1.9"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          opacity="0.55"
-        />
-        <path
-          d="M4 4l16 16"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-        />
-      </svg>
+    <span class="music-toggle__eq" aria-hidden="true">
+      <span class="eq-bar eq-bar--1"></span>
+      <span class="eq-bar eq-bar--2"></span>
+      <span class="eq-bar eq-bar--3"></span>
+      <span class="eq-bar eq-bar--4"></span>
     </span>
   </button>
 </template>
@@ -64,6 +34,8 @@ defineEmits<{
   right: 1rem;
   bottom: 1.25rem;
   z-index: 50;
+  min-width: 44px;
+  min-height: 44px;
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
@@ -101,29 +73,88 @@ defineEmits<{
   box-shadow: 0 0 0 5px rgba(250, 245, 237, 0.85), 0 4px 14px rgba(33, 37, 41, 0.25);
 }
 
-.music-toggle__icon {
+.music-toggle__eq {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
+  gap: 2.5px;
+  height: 16px;
 }
 
-.music-toggle.is-playing .music-toggle__icon {
-  animation: music-sway 2.2s ease-in-out infinite;
+.eq-bar {
+  display: block;
+  width: 2.5px;
+  height: 16px;
+  border-radius: 999px;
+  background: currentColor;
+  transform-origin: bottom center;
+  opacity: 0.45;
+  transform: scaleY(0.28);
+  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-@keyframes music-sway {
-  0%,
-  100% {
-    transform: rotate(-7deg) scale(1);
+.eq-bar--2 {
+  transform: scaleY(0.42);
+}
+
+.eq-bar--3 {
+  transform: scaleY(0.32);
+}
+
+.eq-bar--4 {
+  transform: scaleY(0.24);
+}
+
+.music-toggle.is-playing .eq-bar {
+  opacity: 1;
+  animation: eq-bounce 0.9s ease-in-out infinite alternate;
+}
+
+.music-toggle.is-playing .eq-bar--1 {
+  animation-duration: 0.82s;
+  animation-delay: 0s;
+}
+
+.music-toggle.is-playing .eq-bar--2 {
+  animation-duration: 0.64s;
+  animation-delay: -0.25s;
+}
+
+.music-toggle.is-playing .eq-bar--3 {
+  animation-duration: 0.74s;
+  animation-delay: -0.48s;
+}
+
+.music-toggle.is-playing .eq-bar--4 {
+  animation-duration: 0.9s;
+  animation-delay: -0.15s;
+}
+
+@keyframes eq-bounce {
+  0% {
+    transform: scaleY(0.28);
   }
-  50% {
-    transform: rotate(7deg) scale(1.07);
+  100% {
+    transform: scaleY(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .music-toggle.is-playing .music-toggle__icon {
+  .music-toggle.is-playing .eq-bar {
     animation: none;
+    transform: scaleY(0.72);
+  }
+
+  .music-toggle.is-playing .eq-bar--2 {
+    transform: scaleY(0.95);
+  }
+
+  .music-toggle.is-playing .eq-bar--3 {
+    transform: scaleY(0.6);
+  }
+
+  .music-toggle.is-playing .eq-bar--4 {
+    transform: scaleY(0.84);
   }
 }
 </style>

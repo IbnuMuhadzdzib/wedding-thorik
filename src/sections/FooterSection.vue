@@ -14,6 +14,10 @@ const initials = computed(() => {
     .filter(Boolean)
   return letters.join(' & ')
 })
+
+const musicLabel = computed(() =>
+  [invitation.music.title?.trim(), invitation.music.artist?.trim()].filter(Boolean).join(' — '),
+)
 </script>
 
 <template>
@@ -21,12 +25,12 @@ const initials = computed(() => {
     <div class="site-footer__inner" data-reveal="up">
       <div class="site-footer__monogram" aria-hidden="true">{{ initials }}</div>
       <p class="site-footer__credit">{{ invitation.footerCredit }}</p>
-      <p v-if="invitation.music.title" class="site-footer__music">
+      <p v-if="musicLabel" class="site-footer__music">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z" fill="currentColor" />
           <path d="M9 17.5V6.5l10-2v11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-        {{ invitation.music.title }}
+        {{ musicLabel }}
       </p>
     </div>
 

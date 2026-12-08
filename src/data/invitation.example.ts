@@ -150,7 +150,7 @@ export const exampleInvitation: Invitation = {
     'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu kepada kedua mempelai.',
 
   footerCredit: 'Undangan Pernikahan Digital',
-  music: { src: '', title: '' },
+  music: { enabled: true, src: '', title: '', artist: '' },
 
   sections: [
     { id: 'hero', enabled: true },

@@ -101,3 +101,11 @@ Alur: `assets-source/` → `scripts/assets.config.mjs` (ukuran target, grading, 
 | Ikon UI inline SVG (Fase 2, 6, 7, Kredit Pembuat: amplop, musik, Instagram, rumah, pin peta, salin, centang, kado, parkir, panah, tautan portofolio, WhatsApp) | Digambar minimal sebagai SVG inline di komponen (`Cover.vue`, `MusicToggle.vue`, `EventCard.vue`, `CoupleSection.vue`, `GiftSection.vue`, `ParkingSection.vue`, `FooterSection.vue`, `MakerCredit.vue`) untuk menghindari ketergantungan paket ikon tambahan sebelum aset A11 disourcing. Ornamen section Fase 7 memakai ulang aset scene bebas watermark yang sudah ada (`flower-4.webp`, `flower-7.webp`, `flower-8.webp`, `canopy-2.webp`). |
 
 Placeholder Fase 4 (`src/assets/placeholders/*.svg`) sudah dihapus dan diganti aset asli di Fase 5.
+
+## Aset audio (Fase 6 — musik latar)
+
+| File | Ukuran | Durasi | Bitrate & format teknis | Sumber | Lisensi | `licenseCleared` |
+|---|---|---|---|---|---|---|
+| `src/assets/bgm/backsound.mp3` | 3,34 MiB (3.503.146 byte, < 4 MB) | 216,41 dtk (3 mnt 36 dtk) | ~129,5 kbps (stream AAC-LC 128,3 kbps, 44,1 kHz stereo dalam kontainer MP4/ISO berekstensi `.mp3`) | belum diisi user | belum dicek | ❌ (`false` — menahan `npm run check:assets`) |
+
+> Catatan: selama sumber dan lisensi `backsound.mp3` belum diisi dan dikonfirmasi bebas royalti/berlisensi jelas, `npm run check:assets` akan menahan deploy.

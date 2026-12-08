@@ -139,8 +139,19 @@ if (!invitation.giftShipping?.enabled || !invitation.giftShipping.address.trim()
   warnings.push('giftShipping (kosong / nonaktif)')
 }
 if (!invitation.parkingInfo.trim()) warnings.push('parkingInfo (kosong)')
-if (!invitation.music.src.trim()) warnings.push('music.src (kosong — tombol musik tersembunyi)')
-if (!invitation.music.title.trim()) warnings.push('music.title (kosong)')
+if (invitation.music.enabled === false) {
+  warnings.push('music.enabled (false — tombol musik tersembunyi)')
+} else {
+  const bgmDir = path.join(srcDir, 'assets', 'bgm')
+  const hasBgmFile =
+    fs.existsSync(bgmDir) &&
+    fs.readdirSync(bgmDir).some((name) => /\.(mp3|m4a|ogg)$/i.test(name))
+  if (!invitation.music.src?.trim() && !hasBgmFile) {
+    warnings.push('music (tidak ada file di src/assets/bgm/ dan music.src kosong — tombol musik tersembunyi)')
+  }
+}
+if (!invitation.music.title?.trim()) warnings.push('music.title (kosong)')
+if (!invitation.music.artist?.trim()) warnings.push('music.artist (kosong)')
 
 const disabledSections = invitation.sections.filter((s) => !s.enabled).map((s) => s.id)
 if (disabledSections.length) {

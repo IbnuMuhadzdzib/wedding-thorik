@@ -270,3 +270,15 @@ export const assets = [
     stage: 'lazy',
   },
 ]
+
+/**
+ * Non-image audio assets tracked for licensing gate (check:assets).
+ * Not processed by sharp in assets:process.
+ */
+export const audioAssets = [
+  {
+    id: 'bgm-backsound',
+    src: 'src/assets/bgm/backsound.mp3',
+    licenseCleared: false,
+  },
+]

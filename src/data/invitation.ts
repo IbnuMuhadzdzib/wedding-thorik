@@ -74,9 +74,12 @@ export interface Verse {
 }
 
 export interface Music {
-  /** Empty string means "no music": the toggle button is hidden. */
-  src: string
-  title: string
+  /** Set false to disable and hide music toggle even when audio files exist in src/assets/bgm/. */
+  enabled?: boolean
+  /** Optional explicit audio URL; when empty, loads the first file from src/assets/bgm/. */
+  src?: string
+  title?: string
+  artist?: string
 }
 
 export type SectionId =
@@ -261,8 +264,8 @@ export const invitation: Invitation = {
 
   footerCredit: 'Undangan Pernikahan Digital',
 
-  // Empty src -> music toggle is hidden.
-  music: { src: '', title: '' },
+  // Title and artist stay empty until confirmed by client; audio loads from src/assets/bgm/.
+  music: { enabled: true, src: '', title: '', artist: '' },
 
   sections: [
     { id: 'hero', enabled: true },
