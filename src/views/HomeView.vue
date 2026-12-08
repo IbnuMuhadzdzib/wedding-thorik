@@ -4,9 +4,11 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import ButterflyField from '../components/ButterflyField.vue'
 import ImgFrame from '../components/ImgFrame.vue'
 import Loader from '../components/Loader.vue'
+import MusicToggle from '../components/MusicToggle.vue'
 import OpenSequence from '../components/OpenSequence.vue'
 import SceneBackground from '../components/SceneBackground.vue'
 import { useAssetReady } from '../composables/useAssetReady'
+import { useAudio } from '../composables/useAudio'
 import { useScrollLock } from '../composables/useScrollLock'
 import { criticalAssets } from '../config/openSequence'
 import { invitation } from '../data/invitation'
@@ -47,7 +49,15 @@ if (isDev) {
 
 const phase = ref<Phase>('loading')
 const isOpening = ref(false)
+const hasOpened = ref(false)
 const guestName = getGuestName(window.location.search)
+
+const {
+  hasAudio,
+  isPlaying: isMusicPlaying,
+  start: startMusic,
+  toggle: toggleMusic,
+} = useAudio(invitation.music.src)
 
 const heroRef = ref<HTMLElement | null>(null)
 const butterflyField = ref<InstanceType<typeof ButterflyField> | null>(null)
@@ -72,11 +82,11 @@ watch(ready, (isReady) => {
 })
 
 /**
- * Fase 6 hook: called synchronously inside the cover click handler so audio can start in
- * the user-gesture context. Intentionally a no-op until the music phase.
+ * Fase 6 hook: called synchronously inside the cover click handler so audio starts in
+ * the user-gesture context.
  */
 function onOpen(): void {
-  // Fase 6: start audio here.
+  startMusic()
 }
 
 function butterfliesFlyIn() {
@@ -88,6 +98,7 @@ function armButterflies(): void {
 }
 
 function handleSequenceStart(): void {
+  hasOpened.value = true
   isOpening.value = true
 }
 
@@ -152,6 +163,13 @@ onBeforeUnmount(unlock)
     </main>
 
     <ButterflyField ref="butterflyField" />
+
+    <MusicToggle
+      v-if="hasAudio && (hasOpened || phase === 'content')"
+      :is-playing="isMusicPlaying"
+      :elevated="isOpening"
+      @toggle="toggleMusic"
+    />
 
     <OpenSequence
       v-if="showOpenSequence"
