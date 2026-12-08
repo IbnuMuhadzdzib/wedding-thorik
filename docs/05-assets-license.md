@@ -56,8 +56,10 @@ Alur: `assets-source/` → `scripts/assets.config.mjs` (ukuran target, grading, 
 
 | ID | Output | Ukuran | MP | Grading / perbaikan | Dipakai sebagai | `licenseCleared` |
 |---|---|---|---|---|---|---|
-| `tree-2` | `tree-2.webp` | 576×900 | 0,52 | sat 0,18 · tint `#cfd2bd` 32% · fade bawah 12% | pohon jauh kiri (z 0) | ✅ |
-| `tree-3` | `tree-3.webp` | 900×900 | 0,81 | sat 0,18 · tint `#cfd2bd` 32% · fade bawah 10% · alpha ≤10 → 0 | pohon jauh kanan, dicermin (z 0) | ❌ watermark |
+| `tree-2` | `tree-2.webp` | 576×900 | 0,52 | sat 0,16 · tint `#d2cab6` 42% · fade bawah 12% | pohon jauh kiri & kanan (z 1) | ✅ |
+| `tree-3` | `tree-3.webp` | 900×900 | 0,81 | sat 0,16 · tint `#d2cab6` 42% · fade bawah 10% · alpha ≤10 → 0 | pohon jauh tengah (z 1) | ❌ watermark |
+| `canopy-2` | `canopy-2.webp` | 576×900 | 0,52 | gradient map 3-warna (`#4a1520 → #b0505f → #f3e3d3`) · fade bawah 8% | kanopi maroon depan (dari `tree-2.png`) | ✅ |
+| `canopy-3` | `canopy-3.webp` | 900×900 | 0,81 | gradient map 3-warna (`#4a1520 → #b0505f → #f3e3d3`) · fade bawah 8% | kanopi maroon depan (dari `tree-3.png`) | ❌ watermark |
 | `tree-5` | `tree-5.webp` | 350×350 | 0,12 | hue +8 · sat 0,88 | pohon tengah kiri (z 10) | ✅ |
 | `tree-6` | `tree-6.webp` | 350×308 | 0,11 | hue −12 · brightness 0,78 · crop bawah 12% · fade 6% | pohon tengah kanan, dicermin (z 10) | ✅ |
 | `tree-7` | `tree-7.webp` | 350×350 | 0,12 | hue +70 · brightness 0,80 | pohon tengah, hue maroon (z 10) | ✅ |

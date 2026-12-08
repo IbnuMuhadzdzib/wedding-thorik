@@ -1,40 +1,30 @@
 /**
- * Asset processing configuration (Fase 5 — Sourcing Aset, intake).
+ * Asset processing configuration (Fase 5 / 5b / 5c Color Grading v2).
  *
- * One place for every source asset: target size, palette grading, alpha cleanup and the
- * license flag. Consumed by scripts/process-assets.mjs (build the WebP) and
- * scripts/check-assets.mjs (block deploy while a used asset has licenseCleared: false).
+ * One place for every source asset: target size, palette grading (including 3-stop
+ * gradient map: shadow burgundy #4a1520 -> mid dusty rose #b0505f -> highlight cream #f3e3d3,
+ * greens shifted to sage), alpha cleanup, and license flag.
  *
- * NOTE: sources/licenses are NOT verified yet (see docs/05-assets-license.md).
  * Grading runs ONCE here (baked into the WebP) — never as a CSS filter during animation.
  */
 
-/** Palette targets from docs/06-asset-spec.md. */
 export const palette = {
-  maroon: '#641f2b',
-  rose: '#a53a4b',
-  cream: '#f6efe2',
-  sage: '#b7c4ae',
-  gold: '#a58a4e',
-  terracotta: '#9c4a47',
+  shadowBurgundy: '#4a1520',
+  midRose: '#b0505f',
+  highlightCream: '#f3e3d3',
+  sage: '#8d9d82',
+  creamFog: '#d2cab6',
 }
 
-/**
- * @typedef {Object} AssetConfig
- * @property {string} id              output basename
- * @property {string} src             file in assets-source/
- * @property {number|null} targetHeight  resize to this height (no upscale); null = keep
- * @property {boolean} licenseCleared  false = preview/watermark, must not ship
- * @property {'critical'|'lazy'} stage  loader preload class
- * @property {number} [alphaThreshold]  alpha <= threshold becomes 0 (de-haze)
- * @property {number} [fadeBottom]      fraction of height faded to transparent at the bottom
- * @property {boolean} [priority]        force PNG-like quality (not used yet)
- * @property {{saturation?:number,hue?:number,brightness?:number,lightness?:number,tint?:{color:string,amount:number}}} grade
- */
+const triMaroon = {
+  shadow: palette.shadowBurgundy,
+  mid: palette.midRose,
+  highlight: palette.highlightCream,
+}
 
-/** @type {AssetConfig[]} */
+/** @type {Array<Record<string, any>>} */
 export const assets = [
-  // --- Distant / foggy (behind the joglo) ---
+  // --- Distant / foggy trees behind the joglo ---
   {
     id: 'tree-2',
     src: 'tree-2.png',
@@ -42,31 +32,54 @@ export const assets = [
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 4,
-    // Trunk is cut flat in the source -> dissolve the base into the haze.
     fadeBottom: 0.12,
-    grade: { saturation: 0.18, brightness: 1, tint: { color: '#cfd2bd', amount: 0.32 } },
+    grade: { saturation: 0.16, brightness: 1.02, tint: { color: palette.creamFog, amount: 0.42 } },
   },
   {
     id: 'tree-3',
     src: 'tree-3.png',
     targetHeight: 900,
-    licenseCleared: false, // WATERMARK (Vecteezy preview, found in audit)
+    licenseCleared: false, // WATERMARK (Vecteezy)
     stage: 'critical',
-    // Bonsai: alphaMin = 1, no fully transparent pixels -> strong de-haze.
     alphaThreshold: 10,
     fadeBottom: 0.1,
-    grade: { saturation: 0.18, brightness: 1, tint: { color: '#cfd2bd', amount: 0.32 } },
+    grade: { saturation: 0.16, brightness: 1.02, tint: { color: palette.creamFog, amount: 0.42 } },
   },
 
-  // --- Mid trees (left/right) ---
+  // --- High-res maroon canopy variants from tree-2 and tree-3 (Fase 5c) ---
+  {
+    id: 'canopy-2',
+    src: 'tree-2.png',
+    targetHeight: 900,
+    licenseCleared: true,
+    stage: 'critical',
+    alphaThreshold: 4,
+    fadeBottom: 0.08,
+    gradientMap: { ...triMaroon, strength: 0.92, preserveGreen: false },
+    grade: {},
+  },
+  {
+    id: 'canopy-3',
+    src: 'tree-3.png',
+    targetHeight: 900,
+    licenseCleared: false, // WATERMARK (Vecteezy)
+    stage: 'critical',
+    alphaThreshold: 10,
+    fadeBottom: 0.08,
+    gradientMap: { ...triMaroon, strength: 0.92, preserveGreen: false },
+    grade: {},
+  },
+
+  // --- 350px mid/far trees (kept small in mid/far layers only, never upscaled) ---
   {
     id: 'tree-5',
     src: 'tree-5.webp',
-    targetHeight: null, // 350px, used as-is, shown small
+    targetHeight: null,
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 6,
-    grade: { saturation: 0.88, hue: 8 },
+    gradientMap: { ...triMaroon, strength: 0.65, preserveGreen: false },
+    grade: {},
   },
   {
     id: 'tree-6',
@@ -75,10 +88,10 @@ export const assets = [
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 6,
-    // Source has a painted soil mound under the trunk — trimmed before fading.
     cropBottom: 0.12,
     fadeBottom: 0.06,
-    grade: { hue: -12, brightness: 0.78 },
+    gradientMap: { ...triMaroon, strength: 0.72, preserveGreen: false },
+    grade: {},
   },
   {
     id: 'tree-7',
@@ -87,21 +100,11 @@ export const assets = [
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 6,
-    grade: { hue: 70, brightness: 0.8 },
+    gradientMap: { ...triMaroon, strength: 0.8, preserveGreen: false },
+    grade: {},
   },
 
-  // --- Banana (front, sides) ---
-  {
-    id: 'tree-8',
-    src: 'tree-8.png',
-    targetHeight: 1100,
-    licenseCleared: false, // WATERMARK (preview)
-    stage: 'critical',
-    alphaThreshold: 6,
-    grade: { saturation: 0.38, tint: { color: palette.sage, amount: 0.22 } },
-  },
-
-  // --- New trees & canopies (Fase 5b expansion) ---
+  // --- High-res lush trees (Fase 5b/5c) ---
   {
     id: 'tree-9',
     src: 'tree-9.png',
@@ -111,7 +114,8 @@ export const assets = [
     alphaThreshold: 8,
     cropBottom: 0.08,
     fadeBottom: 0.1,
-    grade: { hue: 78, saturation: 0.72, brightness: 0.78 },
+    gradientMap: { ...triMaroon, strength: 0.88, preserveGreen: false },
+    grade: {},
   },
   {
     id: 'tree-10',
@@ -120,7 +124,8 @@ export const assets = [
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 8,
-    grade: { saturation: 0.65, brightness: 0.82, tint: { color: palette.maroon, amount: 0.34 } },
+    gradientMap: { ...triMaroon, strength: 0.8, preserveGreen: true },
+    grade: {},
   },
   {
     id: 'tree-11',
@@ -129,7 +134,8 @@ export const assets = [
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 6,
-    grade: { hue: -10, saturation: 0.74, brightness: 0.74 },
+    gradientMap: { ...triMaroon, strength: 0.82, preserveGreen: false },
+    grade: {},
   },
   {
     id: 'tree-12',
@@ -138,11 +144,23 @@ export const assets = [
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 6,
-    // Desaturated warm cream-gold foliage for upper-side framing.
-    grade: { saturation: 0.22, brightness: 1.14, tint: { color: '#dfc699', amount: 0.62 } },
+    // Warm desaturated cream-gold foliage for upper-side framing.
+    grade: { saturation: 0.22, brightness: 1.12, tint: { color: '#dfd0b8', amount: 0.65 } },
   },
 
-  // --- Flowers (front, along the bottom) ---
+  // --- Banana (front, sides; greens shifted to muted sage) ---
+  {
+    id: 'tree-8',
+    src: 'tree-8.png',
+    targetHeight: 1100,
+    licenseCleared: false, // WATERMARK (Vecteezy)
+    stage: 'critical',
+    alphaThreshold: 6,
+    gradientMap: { shadow: '#485945', mid: '#8fa085', highlight: '#e5eadf', strength: 0.72, preserveGreen: true },
+    grade: {},
+  },
+
+  // --- Flowers (gradient-mapped to burgundy/dusty-rose/cream, leaves to sage) ---
   {
     id: 'flower-1',
     src: 'flower-1.png',
@@ -150,25 +168,28 @@ export const assets = [
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 6,
-    grade: { brightness: 0.62, saturation: 0.9 },
+    gradientMap: { ...triMaroon, strength: 0.78, preserveGreen: true },
+    grade: {},
   },
   {
     id: 'flower-2',
     src: 'flower-2.webp',
     targetHeight: 700,
-    licenseCleared: false, // WATERMARK (preview)
+    licenseCleared: false, // WATERMARK (Vecteezy)
     stage: 'critical',
     alphaThreshold: 6,
-    grade: { brightness: 0.96 },
+    gradientMap: { ...triMaroon, strength: 0.55, preserveGreen: true },
+    grade: { brightness: 0.98 },
   },
   {
     id: 'flower-3',
     src: 'flower-3.png',
     targetHeight: 700,
-    licenseCleared: false, // WATERMARK (preview)
+    licenseCleared: false, // WATERMARK (Vecteezy)
     stage: 'critical',
     alphaThreshold: 6,
-    grade: { hue: 62 },
+    gradientMap: { ...triMaroon, strength: 0.78, preserveGreen: true },
+    grade: {},
   },
   {
     id: 'flower-4',
@@ -177,7 +198,8 @@ export const assets = [
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 6,
-    grade: { brightness: 0.88, saturation: 0.84 },
+    gradientMap: { ...triMaroon, strength: 0.65, preserveGreen: true },
+    grade: {},
   },
   {
     id: 'flower-5',
@@ -186,7 +208,8 @@ export const assets = [
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 6,
-    grade: { brightness: 0.9, saturation: 0.85 },
+    gradientMap: { ...triMaroon, strength: 0.62, preserveGreen: true },
+    grade: {},
   },
   {
     id: 'flower-7',
@@ -195,8 +218,9 @@ export const assets = [
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 6,
-    // Shift blue -> soft warm cream-blush for side accents.
-    grade: { hue: 145, saturation: 0.45, brightness: 1.04, tint: { color: '#e8d7ca', amount: 0.28 } },
+    // Soft warm cream-blush flowers.
+    gradientMap: { shadow: '#8c6b66', mid: '#d8c1b8', highlight: '#f5ebe0', strength: 0.78, preserveGreen: true },
+    grade: {},
   },
   {
     id: 'flower-8',
@@ -205,20 +229,20 @@ export const assets = [
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 6,
-    // Deep maroon dahlia for dark foreground contrast.
-    grade: { hue: -6, saturation: 0.82, brightness: 0.6 },
+    gradientMap: { shadow: '#3a0e18', mid: '#8e2b3b', highlight: '#e7c6be', strength: 0.85, preserveGreen: false },
+    grade: {},
   },
 
-  // --- Joglo (background scene) ---
+  // --- Joglo (subtle warm cream-rose harmony without losing wood warmth) ---
   {
     id: 'joglo',
     src: 'joglo.png',
-    targetHeight: null, // 735x410 as-is
+    targetHeight: null, // 735x410 source
     licenseCleared: true,
     stage: 'critical',
     alphaThreshold: 4,
-    // Hard opaque bottom edge -> static gradient fade baked into the file.
     fadeBottom: 0.08,
+    gradientMap: { shadow: '#2b1815', mid: '#9c6e55', highlight: '#f3e3d3', strength: 0.24, preserveGreen: true },
     grade: {},
   },
 ]

@@ -49,3 +49,13 @@ Pengganti **ginger** (font judul aksen: "WITH LOVE", "TAG US", "WEDDING GIFT", 3
 - **Tanggal dummy:** minimal 60 hari dari 7 Desember 2026 → pilih **`2027-06-12T09:00:00+07:00`** (contoh; bisa diganti selama ≥ 2027-02-05).
 - **DataSource tunggal:** semua komponen (termasuk `/generator`) membaca dari `src/data/invitation.ts`. Tidak ada teks data hardcode di komponen.
 - **Konsistensi:** format tanggal/jam & countdown dihitung dari ISO yang sama via `Intl.DateTimeFormat('id-ID')`.
+
+---
+
+## Keputusan Baru (Fase 5c — Koreografi Sinematik)
+
+| # | Topik | Keputusan Baru | Alasan |
+|---|---|---|---|
+| 16 | Durasi sequence buka | Sequence total **±10 s** (tombol Lewati tetap, mempercepat via `timeScale`). Teks hero muncul **±7 s**, scroll-lock dilepas **±8 s** | Memberi ruang napas untuk fase tutup-buka tirai, zoom-out kamera + paralaks, dan tumbuh bertahap tiap tanaman agar tidak terasa terburu-buru |
+| 17 | Kupu-kupu v2 | **6 di mobile**, **10 di desktop** (tetap verifikasi performa CPU 4× dulu; turunkan jika ada frame drop). Dua sayap terpisah (`rotateY`), lintasan noise halus, orientasi ikut kecepatan, selang kepak & meluncur | Lebih alami dan mendekati jumlah kupu-kupu di referensi (`6–8`) |
+| 18 | Cover | Cover maroon polos diganti **kartu arch krem berbingkai bunga** (tetap monogram, tanpa ilustrasi orang) | Menyelaraskan transisi visual cover → langit krem referensi |

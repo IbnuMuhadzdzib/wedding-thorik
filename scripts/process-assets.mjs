@@ -19,6 +19,23 @@ function hexToRgb(hex) {
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]
 }
 
+function sampleTriGradient(shadow, mid, highlight, t) {
+  if (t < 0.5) {
+    const k = t * 2
+    return [
+      shadow[0] + (mid[0] - shadow[0]) * k,
+      shadow[1] + (mid[1] - shadow[1]) * k,
+      shadow[2] + (mid[2] - shadow[2]) * k,
+    ]
+  }
+  const k = (t - 0.5) * 2
+  return [
+    mid[0] + (highlight[0] - mid[0]) * k,
+    mid[1] + (highlight[1] - mid[1]) * k,
+    mid[2] + (highlight[2] - mid[2]) * k,
+  ]
+}
+
 async function processAsset(cfg) {
   const srcPath = path.join(SRC_DIR, cfg.src)
   let img = sharp(srcPath).rotate()
@@ -49,6 +66,18 @@ async function processAsset(cfg) {
 
   const tint = g.tint ? hexToRgb(g.tint.color) : null
   const amount = g.tint?.amount ?? 0
+  const gm = cfg.gradientMap
+    ? {
+        shadow: hexToRgb(cfg.gradientMap.shadow),
+        mid: hexToRgb(cfg.gradientMap.mid),
+        highlight: hexToRgb(cfg.gradientMap.highlight),
+        strength: cfg.gradientMap.strength ?? 0.85,
+        preserveGreen: Boolean(cfg.gradientMap.preserveGreen),
+        sageShadow: hexToRgb('#3d4d3a'),
+        sageMid: hexToRgb('#8d9d82'),
+        sageHighlight: hexToRgb('#e2e8db'),
+      }
+    : null
   const alphaThreshold = cfg.alphaThreshold ?? 0
   const fadeStartY = cfg.fadeBottom ? height * (1 - cfg.fadeBottom) : Infinity
 
@@ -59,6 +88,21 @@ async function processAsset(cfg) {
     if (a <= alphaThreshold) {
       data[i + 3] = 0
       continue
+    }
+
+    if (gm) {
+      const r = data[i]
+      const gr = data[i + 1]
+      const b = data[i + 2]
+      const lum = Math.min(1, Math.max(0, (0.299 * r + 0.587 * gr + 0.114 * b) / 255))
+      const isGreen = gm.preserveGreen && gr > r * 1.04 && gr > b * 1.04
+      const mapped = isGreen
+        ? sampleTriGradient(gm.sageShadow, gm.sageMid, gm.sageHighlight, lum)
+        : sampleTriGradient(gm.shadow, gm.mid, gm.highlight, lum)
+      const s = gm.strength
+      data[i] = r * (1 - s) + mapped[0] * s
+      data[i + 1] = gr * (1 - s) + mapped[1] * s
+      data[i + 2] = b * (1 - s) + mapped[2] * s
     }
 
     if (tint) {

@@ -8,28 +8,28 @@
 
 ## 1. Metode Ekstraksi & Dimensi Rail
 
-- **[F]** Video sumber `reference/video/reference-open.mp4` berdurasi `21,27 s` (`1920×1080`, 60 fps).
-- **[F]** Area rail undangan kanan diukur dari perbedaan piksel antara frame diam sebelum klik dan frame setelah terbuka:
+- **[F]** Video sumber `reference/video/reference-open.mp4` berdurasi `21,27 s` (`1920×1080`, 60 fps). (`reference/video/build-current.mp4` berdurasi `9,67 s`, `1920×1080`, menampilkan HP `360×800` di tengah pada build Fase 5 awal.)
+- **[F]** Area rail undangan kanan pada `reference-open.mp4` diukur dari perbedaan piksel antara frame diam sebelum klik dan frame setelah terbuka:
   - Crop rail: `x = 1336`, `y = 148`, `width = 572 px`, `height = 922 px` (tepat di bawah chrome browser dan di sebelah kiri scrollbar kanan `x = 1908..1919`).
   - Rasio aspek rail: `572 : 922 ≈ 1 : 1,612` (identik dengan `reference/compare/final.png` yang berukuran `572×918 px`).
 - **[F]** Detik klik tombol **BUKA UNDANGAN**: `t_video ≈ 2,65 s` (frame `t = 2,60 s` identik dengan `2,00 s`, mulai berubah di `t = 2,70 s`; ikon audio tab browser juga muncul saat itu).
-- **[F]** 49 frame diekstrak tiap `0,25 s` dari `t_video = 2,65 s` (`0,00 s` sejak klik) sampai `t_video = 14,65 s` (`12,00 s` sejak klik, konten sudah stabil):
-  - Lokasi: `/reference/frames/ref-seq-00.png` s.d. `/reference/frames/ref-seq-48.png`.
+- **[F]** Frame diekstrak dalam dua resolusi waktu:
+  - Tiap `0,25 s` (`49` frame): `/reference/frames/ref-seq-00.png` s.d. `ref-seq-48.png` (`0,00 – 12,00 s`).
+  - Tiap `0,20 s` (`60` frame, `fps=5`) untuk verifikasi presisi Fase 5c (`0,00 – 11,80 s`).
 - **[F]** Seluruh angka posisi/ukuran di dokumen ini dinyatakan dalam **persen lebar (`%W`) dan persen tinggi (`%H`) rail** (`572×922`).
 
 ---
 
-## 2. Tabel Waktu Per Fase (0,00 s – 12,00 s dari klik)
+## 2. Tabel Waktu Per Fase (Verifikasi 0,2 s: `0,00 s – 11,80 s`)
 
-| Waktu sejak klik | Frame | Fase | Yang terjadi pada rail |
+| Waktu sejak klik | Frame (`0,2 s`) | Fase | Yang terjadi pada rail |
 |---|---|---|---|
-| `0,00 – 0,75 s` | `ref-seq-00 .. 03` | **Cover Exit** | **[F]** `#section-cover` memudar `opacity: 1 → 0` (di `#01` mulai tembus pandang, `#02` ±50%, `#03` hilang). Di baliknya video montase sudah berjalan dari `currentTime = 0` dalam posisi close-up. |
-| `0,75 – 2,50 s` | `ref-seq-03 .. 10` | **Camera Pull-back (Close-up → Joglo)** | **[F]** Kamera video mundur dari close-up daun pisang raksasa + rimbun pohon maroon di bawah + atap joglo (`#03`–`#05`) hingga seluruh joglo terlihat di bagian bawah dan langit berawan + siluet pohon kabut terbuka penuh (`#10`). |
-| `2,50 – 4,25 s` | `ref-seq-10 .. 17` | **Pull-back Lanjutan + Batik & Pisang Masuk** | **[F]** Joglo turun lebih rendah ke sepertiga bawah (`y_puncak 49%H → 58%H`). **[F]** Kupu-kupu beterbangan dari area bawah ke tengah langit (`#11`–`#16`). **[F]** Pola batik kawung mulai memudar masuk di langit atas (`#15`, `t ≈ 3,75 s`). **[F]** Daun pisang kanan-kiri dan bunga awal di tepi bawah mulai tumbuh masuk (`#14`–`#17`). |
-| `4,25 – 6,50 s` | `ref-seq-17 .. 26` | **Kanopi Tepi & Karpet Bunga Menebal** | **[F]** Pohon/kanopi maroon di sisi kiri-kanan tengah masuk dari tepi (`#19`–`#23`). **[F]** Kanopi atas kiri-kanan (daun krem/emas + anggrek putih) turun/tumbuh dari sisi atas (`#20`–`#25`). **[F]** Karpet bunga di bawah menumpuk berlapis-lapis menutup tepi bawah joglo (`#20`–`#25`). |
-| `6,50 – 9,50 s` | `ref-seq-26 .. 38` | **Bingkai Penuh & Wayang Masuk** | **[F]** Kanopi sudut paling atas (maroon gelap) menutup sudut kiri-atas & kanan-atas (`#26`–`#29`). **[F]** Wayang kulit putih (kiri) & cokelat (kanan) mengintip masuk dari tepi samping di atas atap joglo (`#37`–`#40`). Burung Lottie muncul di langit atas (`#39`+). |
-| `9,50 – 11,50 s` | `ref-seq-38 .. 46` | **Hero Text Entrance** | **[F]** Kolom teks hero muncul (`data-delay-time="9000"` di DOM): "THE WEDDING OF" terlihat samar di `#41` (`10,25 s`), disusul "Adi", "&", "Yulia" (`#42`–`#44`), lalu hashtag, tanggal, dan ikon scroll-down (`#44`–`#46`). |
-| `11,50 – 12,00 s+` | `ref-seq-46 .. 48` | **Stabil** | **[F]** Semua elemen statis dan teks hero pada `opacity: 1` dan posisi final. Hanya awan/kupu-kupu di video latar serta burung Lottie yang terus bergerak. |
+| `0,00 – 0,80 s` | `0.0s .. 0.8s` | **Cover Exit + Tirai Penutup** | **[F]** Kartu cover memudar (`opacity 1 → 0`, hilang di `0,8 s`). Di baliknya, dedaunan maroon + daun pisang besar sudah menutupi hampir penuh layar (`0,4–0,8 s`), hanya menyisakan celah kecil atap joglo di tengah atas. **[A]** Pada implementasi remake, fase `0–0,8 s` menumbuhkan/menyapu masuk dedaunan penutup di atas cover sebelum membuka. |
+| `0,80 – 1,80 s` | `0.8s .. 1.8s` | **Dedaunan Membuka + Joglo Ter-zoom** | **[F]** Dedaunan maroon bawah terbelah membuka keluar ke kiri dan kanan sambil membesar saat keluar (`1,0–1,4 s`), daun pisang kanan lalu kiri berayun keluar (`1,2–1,6 s`). Di baliknya tampak **joglo ter-zoom dekat (~2,2×)** mengisi layar (`1,4–1,6 s`). |
+| `1,60 – 3,40 s` | `1.6s .. 3.4s` | **Zoom-Out Kamera (`~2,2× → 1×`)** | **[F]** Kamera mundur (zoom-out `~2,2× → 1×`) hingga `~2,8–3,4 s`: puncak atap joglo turun dari `~12%H` (`1,6 s`) ke `~49%H` (`2,6 s`) lalu `~57,5%H`, langit berawan dan siluet pohon jauh terbuka lebar, serta paving/jalan batu muncul di dasar (`2,2 s+`). |
+| `2,80 s+` | `2.8s .. 11.8s` | **Kupu-kupu Berlintasan** | **[F]** Sekitar `6–8` kupu-kupu (berada di video latar) mulai masuk bertahap dari arah bawah/samping (`2,8 s`) lalu berlintasan berkelok melintasi area langit dan di atas joglo. |
+| `3,40 – 9,00 s` | `3.4s .. 9.0s` | **Tanaman, Bunga, Kanopi & Batik Tumbuh** | **[F]** `3,4–4,4 s`: daun pisang pengapit & bunga awal tumbuh dari bawah/samping. `4,4–5,8 s`: kanopi maroon tengah, karpet bunga padat bawah, serta pola batik kawung atas memudar pelan. `5,8–7,4 s`: kanopi krem-emas & anggrek samping atas serta kanopi sudut atas tumbuh bertahap. `7,6–9,0 s`: detail akhir & wayang (tidak ditiru) melengkapi bingkai. |
+| `10,00 – 11,80 s` | `10.0s .. 11.8s` | **Hero Text & Stabil** | **[F]** Kolom teks hero (`data-delay-time="9000"`) mulai memudar masuk pada `~10,0 s` hingga stabil penuh pada `~11,6–11,8 s`. |
 
 **[A]** Catatan teknis: pada situs referensi (WordPress/Elementor), fase `0,75–9,50 s` dijalankan oleh **satu file video latar** (`Java-Heritage-2-HD.mp4`), bukan layer DOM terpisah. Dalam implementasi remake kita (GSAP), perilaku tersebut dipecah menjadi layer gambar statis/transparan yang dianimasikan dengan `transform` + `opacity` dalam durasi yang diringkas (~`5 s` sesuai keputusan #2 di `docs/02-decisions.md`).
 
