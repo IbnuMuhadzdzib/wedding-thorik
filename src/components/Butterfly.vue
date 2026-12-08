@@ -1,70 +1,87 @@
 <script setup lang="ts">
 /**
- * Single butterfly. Default mode = ONE whole image; the wing flap is faked with a
- * scaleX "vibrate" + a small rotation applied to that image. Splitting into left/right
- * wings is only an optional extra and is intentionally not needed here.
+ * Two-wing 3D butterfly (Fase 5c).
  *
- * The component never hardcodes an asset: `src`, `sizePx` and `flapDurationMs` all come
- * from the field config/composable, so any whole-butterfly image can be plugged in.
+ * Left and right wings are separate wrappers pivoting around the body axis via `rotateY`
+ * inside a CSS `perspective` container. The right wing mirrors the single left-wing asset
+ * (`scaleX(-1)`) on the inner `<img>` so the wrapper `rotateY` never conflicts with mirroring.
  */
-withDefaults(
-  defineProps<{
-    src: string
-    sizePx: number
-    flapDurationMs: number
-    /** Pauses the CSS flap (hidden tab / field stopped). */
-    paused?: boolean
-  }>(),
-  { paused: false },
-)
+defineProps<{
+  wingSrc: string
+  bodySrc: string
+  sizePx: number
+}>()
 </script>
 
 <template>
-  <span class="butterfly" :style="{ width: `${sizePx}px` }">
-    <img
-      class="butterfly__img"
-      :src="src"
-      alt=""
-      width="120"
-      height="100"
-      decoding="async"
-      :style="{
-        animationDuration: `${flapDurationMs}ms`,
-        animationPlayState: paused ? 'paused' : 'running',
-      }"
-    />
+  <span class="butterfly" :style="{ width: `${sizePx}px`, height: `${Math.round(sizePx * 0.85)}px` }">
+    <span class="butterfly__rig">
+      <span class="wing wing--left">
+        <img class="wing__img" :src="wingSrc" alt="" decoding="async" />
+      </span>
+      <span class="wing wing--right">
+        <img class="wing__img wing__img--mirror" :src="wingSrc" alt="" decoding="async" />
+      </span>
+      <img class="butterfly__body" :src="bodySrc" alt="" decoding="async" />
+    </span>
   </span>
 </template>
 
 <style scoped>
 .butterfly {
   position: absolute;
-  /* left/top are set by the field (viewport %). */
   left: 0;
   top: 0;
   display: block;
   pointer-events: none;
+  perspective: 220px;
 }
 
-.butterfly__img {
+.butterfly__rig {
+  position: relative;
+  display: block;
   width: 100%;
-  height: auto;
-  transform-origin: 50% 50%;
-  animation-name: butterfly-flap;
-  animation-timing-function: linear; /* continuous loop */
-  animation-iteration-count: infinite;
-  will-change: auto;
+  height: 100%;
+  transform-style: preserve-3d;
 }
 
-@keyframes butterfly-flap {
-  0% {
-    transform: scaleX(1) rotate(0deg);
-  }
-  50% {
-    transform: scaleX(0.38) rotate(-5deg);
-  }
-  100% {
-    transform: scaleX(1) rotate(0deg);
-  }
+.wing {
+  position: absolute;
+  top: 0;
+  width: 48%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.wing--left {
+  left: 2%;
+  transform-origin: 100% 50%;
+}
+
+.wing--right {
+  right: 2%;
+  transform-origin: 0% 50%;
+}
+
+.wing__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.wing__img--mirror {
+  transform: scaleX(-1);
+}
+
+.butterfly__body {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 16%;
+  height: 100%;
+  transform: translateX(-50%);
+  object-fit: contain;
+  pointer-events: none;
 }
 </style>

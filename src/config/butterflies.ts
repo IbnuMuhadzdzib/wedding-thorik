@@ -1,84 +1,70 @@
 /**
- * Butterfly field configuration (Fase 3).
+ * Butterfly field configuration (Fase 3 / Fase 5c v2).
  *
- * Everything a butterfly needs — image sources, size, count, speed — lives here so the
- * components stay asset-agnostic: swapping in the final butterfly = changing `sources`
- * (or adding variants) without touching any component code.
- *
- * Asset policy: the SVG below is a temporary neutral placeholder; the real butterfly
- * is sourced in the "Sourcing Aset" phase (see docs/06-asset-spec.md, A10).
+ * Asset policy: `wingSrc` is a top-down LEFT wing SVG placeholder; the right wing
+ * mirrors it horizontally so any top-down butterfly image can be split down the center
+ * and plugged in here without touching component code.
  */
 
-// Imported as a URL by Vite, so the placeholder path is never hardcoded in a component.
-import butterflyPlaceholder from '../assets/butterfly.svg'
+import butterflyBody from '../assets/butterfly-body.svg'
+import butterflyWing from '../assets/butterfly-wing.svg'
 
 export type ReducedMotionMode = 'none' | 'static'
 
 export interface ButterflyConfig {
-  /**
-   * One or more whole-butterfly images. Variant count = `sources.length`;
-   * instances are distributed round-robin across them.
-   */
-  sources: string[]
-  /** Instance count per breakpoint (viewport width driven). */
+  wingSrc: string
+  bodySrc: string
+  /** Instance count per breakpoint (Fase 5c decision: 6 mobile / 10 desktop). */
   mobileCount: number
   desktopCount: number
-  /** Viewport width (px) at which `desktopCount` applies. */
   desktopMinWidth: number
-  /** Rendered width range (px). Also drives per-butterfly scale variation. */
+  /** Rendered width range (px) — drives per-butterfly scale variation. */
   minSizePx: number
   maxSizePx: number
-  /** Per-butterfly opacity range (variation, not uniformity). */
   minOpacity: number
   maxOpacity: number
-  /** Wing-flap (CSS) duration range, ms. */
-  flapMinDurationMs: number
-  flapMaxDurationMs: number
-  /** Flight path: random waypoints per loop (closed loop, no snap). */
-  minWaypoints: number
-  maxWaypoints: number
-  /** Drift offset from the home point, px. */
-  driftRangeXPx: number
-  driftRangeYPx: number
-  /** Per-waypoint travel duration, seconds (speed variation). */
-  minSegmentDurationS: number
-  maxSegmentDurationS: number
-  /** "Fly in from the edge" (used by the Fase 4 master timeline). */
-  flightDurationS: number
-  flightStaggerS: number
-  /** Layer z-order, per docs/06-asset-spec.md (butterflies = 40). */
+  /** Smooth noise flight speed factor range. */
+  minSpeed: number
+  maxSpeed: number
+  /** Roaming radius (% of viewport) around each butterfly's home region. */
+  roamXPercent: number
+  roamYPercent: number
+  /** Wing flap frequency range (Hz) during active flapping bursts. */
+  flapMinHz: number
+  flapMaxHz: number
+  /** Entry stagger (s) starting around 2.8s in the master timeline. */
+  entryDurationS: number
+  entryStaggerS: number
   zIndex: number
-  /** `none` = render nothing when reduced motion is requested (smoothest). */
   reducedMotionMode: ReducedMotionMode
 }
 
 export const butterflyConfig: ButterflyConfig = {
-  sources: [butterflyPlaceholder],
+  wingSrc: butterflyWing,
+  bodySrc: butterflyBody,
 
-  mobileCount: 4,
-  desktopCount: 8,
+  mobileCount: 6,
+  desktopCount: 10,
   desktopMinWidth: 1024,
 
   minSizePx: 26,
-  maxSizePx: 46,
+  maxSizePx: 44,
 
-  minOpacity: 0.55,
-  maxOpacity: 0.9,
+  minOpacity: 0.72,
+  maxOpacity: 0.96,
 
-  flapMinDurationMs: 320,
-  flapMaxDurationMs: 620,
+  minSpeed: 0.36,
+  maxSpeed: 0.62,
 
-  minWaypoints: 3,
-  maxWaypoints: 5,
-  driftRangeXPx: 40,
-  driftRangeYPx: 90,
-  minSegmentDurationS: 3.5,
-  maxSegmentDurationS: 6.5,
+  roamXPercent: 28,
+  roamYPercent: 22,
 
-  flightDurationS: 1.4,
-  flightStaggerS: 0.12,
+  flapMinHz: 4.4,
+  flapMaxHz: 6.8,
+
+  entryDurationS: 1.5,
+  entryStaggerS: 0.28,
 
   zIndex: 40,
-
   reducedMotionMode: 'none',
 }

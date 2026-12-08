@@ -5,27 +5,43 @@ import { butterflyConfig } from '../config/butterflies'
 
 export interface ButterflyItem {
   id: number
-  src: string
-  /** Rendered width in px. */
+  wingSrc: string
+  bodySrc: string
+  /** Rendered width in px (per-butterfly scale variation). */
   size: number
-  flapDurationMs: number
   opacity: number
-  /** Home position, viewport-relative (%). */
-  leftPercent: number
-  topPercent: number
-  /** Off-screen start offset (px) relative to home. */
+  /** Home region center, viewport-relative (%). */
+  homeXPercent: number
+  homeYPercent: number
+  /** Off-screen entry offset (px). */
   fromX: number
   fromY: number
-  /** Closed-loop drift offsets (px) relative to home; last point returns to 0,0. */
-  waypoints: Array<{ x: number; y: number; duration: number }>
+  /** Noise path parameters (continuous organic flight). */
+  speed: number
+  phaseX: number
+  phaseY: number
+  flapHz: number
+  glidePeriodS: number
+  glidePhase: number
+  /** Dynamic 0..1 entry blend controlled by the master arrival timeline. */
+  entry: number
+  /** Current heading angle (deg) smoothed to follow velocity. */
+  headingDeg: number
+  /** Internal clock for noise & flap cycle (seconds). */
+  clockS: number
 }
 
-/** Dev-only introspection used by the Playwright leak check. */
 interface ButterflyFieldDebug {
   active: () => number
   elements: () => number
   listenerAttached: () => boolean
   destroyed: () => boolean
+}
+
+interface ButterflyNodes {
+  root: HTMLElement
+  leftWing: HTMLElement | null
+  rightWing: HTMLElement | null
 }
 
 const RESIZE_DEBOUNCE_MS = 200
@@ -42,31 +58,45 @@ function prefersReducedMotion(): boolean {
   )
 }
 
+/** Smooth 3-octave value-like noise in [-1, 1] using incommensurable frequencies. */
+function smoothNoise(t: number, seed: number): number {
+  const a = Math.sin(t * 1.0 + seed)
+  const b = 0.55 * Math.sin(t * 1.732 + seed * 1.9 + 1.1)
+  const c = 0.28 * Math.cos(t * 2.645 + seed * 0.7 + 2.4)
+  return (a + b + c) / 1.83
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
+  return t * t * (3 - 2 * t)
+}
+
+function lerpAngleDeg(current: number, target: number, factor: number): number {
+  let diff = ((target - current + 540) % 360) - 180
+  return current + diff * factor
+}
+
 /**
- * Butterfly field controller.
+ * Butterfly field controller v2 (Fase 5c).
  *
- * All motion lives in two GSAP timelines owned by this composable (`arrival` + `drift`),
- * so nothing runs loose: Fase 4's master timeline can `add(flyIn())`, and everything is
- * paused/resumed/killed through `start`/`stop`/`destroy`.
+ * Uses one shared `gsap.ticker` callback for smooth noise trajectories, velocity-aligned
+ * body orientation, and alternating flap / glide 3D wing rotation (`rotateY`).
  */
 export function useButterflies() {
   const items = ref<ButterflyItem[]>([])
   const containerRef = ref<HTMLElement | null>(null)
-  /** True while the field is paused (hidden tab or `stop()`); drives the CSS flap. */
   const paused = ref(false)
 
-  let els: HTMLElement[] = []
+  let nodes: ButterflyNodes[] = []
   let arrival: gsap.core.Timeline | null = null
-  let drift: gsap.core.Timeline | null = null
   let initialized = false
-  let arrived = false
   let desiredActive = false
   let destroyed = false
   let listenerAttached = false
+  let tickerAttached = false
   let count = 0
   let resizeTimer: number | null = null
 
-  /** Instance count for the current viewport, or 0 when motion is reduced. */
   function effectiveCount(): number {
     const cfg = butterflyConfig
     if (cfg.reducedMotionMode === 'none' && prefersReducedMotion()) return 0
@@ -79,43 +109,31 @@ export function useButterflies() {
     const list: ButterflyItem[] = []
 
     for (let i = 0; i < n; i++) {
-      const src = cfg.sources[i % cfg.sources.length]
-      if (!src) continue
-
       const size = rand(cfg.minSizePx, cfg.maxSizePx)
-      const waypointCount = Math.round(rand(cfg.minWaypoints, cfg.maxWaypoints))
-      const waypoints: ButterflyItem['waypoints'] = []
-      for (let w = 0; w < waypointCount; w++) {
-        waypoints.push({
-          x: rand(-cfg.driftRangeXPx, cfg.driftRangeXPx),
-          y: rand(-cfg.driftRangeYPx, cfg.driftRangeYPx),
-          duration: rand(cfg.minSegmentDurationS, cfg.maxSegmentDurationS),
-        })
-      }
-      // Close the loop (return to home) so `repeat: -1` never snaps.
-      waypoints.push({
-        x: 0,
-        y: 0,
-        duration: rand(cfg.minSegmentDurationS, cfg.maxSegmentDurationS),
-      })
-
-      const leftPercent = rand(8, 92)
-      const topPercent = rand(10, 90)
-      // Start from the nearest horizontal edge (off-screen).
-      const edgeOffset = window.innerWidth * 0.5 + size
-      const fromLeft = leftPercent < 50
+      const homeXPercent = rand(18, 82)
+      const homeYPercent = rand(16, 72)
+      const fromLeft = i % 2 === 0
+      const edgeOffset = window.innerWidth * 0.58 + size
 
       list.push({
         id: i,
-        src,
+        wingSrc: cfg.wingSrc,
+        bodySrc: cfg.bodySrc,
         size,
-        flapDurationMs: rand(cfg.flapMinDurationMs, cfg.flapMaxDurationMs),
         opacity: rand(cfg.minOpacity, cfg.maxOpacity),
-        leftPercent,
-        topPercent,
+        homeXPercent,
+        homeYPercent,
         fromX: fromLeft ? -edgeOffset : edgeOffset,
-        fromY: rand(-40, 40),
-        waypoints,
+        fromY: rand(-70, 90),
+        speed: rand(cfg.minSpeed, cfg.maxSpeed),
+        phaseX: rand(0, Math.PI * 2),
+        phaseY: rand(0, Math.PI * 2),
+        flapHz: rand(cfg.flapMinHz, cfg.flapMaxHz),
+        glidePeriodS: rand(3.2, 4.8),
+        glidePhase: rand(0, Math.PI * 2),
+        entry: 0,
+        headingDeg: fromLeft ? 75 : -75,
+        clockS: rand(0, 20),
       })
     }
 
@@ -124,62 +142,136 @@ export function useButterflies() {
   }
 
   function collectElements(): void {
-    els = containerRef.value
-      ? Array.from(containerRef.value.querySelectorAll<HTMLElement>('.butterfly'))
-      : []
+    if (!containerRef.value) {
+      nodes = []
+      return
+    }
+    const roots = Array.from(containerRef.value.querySelectorAll<HTMLElement>('.butterfly'))
+    nodes = roots.map((root) => ({
+      root,
+      leftWing: root.querySelector<HTMLElement>('.wing--left'),
+      rightWing: root.querySelector<HTMLElement>('.wing--right'),
+    }))
+  }
+
+  function noiseOffsetPx(item: ButterflyItem, t: number): { x: number; y: number } {
+    const rx = (window.innerWidth * butterflyConfig.roamXPercent) / 100
+    const ry = (window.innerHeight * butterflyConfig.roamYPercent) / 100
+    const u = t * item.speed
+    return {
+      x: smoothNoise(u, item.phaseX) * rx,
+      y: smoothNoise(u * 0.92, item.phaseY) * ry,
+    }
+  }
+
+  function renderButterfly(item: ButterflyItem, node: ButterflyNodes, dtS: number): void {
+    if (item.entry <= 0.001) {
+      node.root.style.opacity = '0'
+      return
+    }
+
+    item.clockS += dtS
+    const t = item.clockS
+    const cur = noiseOffsetPx(item, t)
+    const ahead = noiseOffsetPx(item, t + 0.06)
+
+    // Blend smoothly from off-screen entry point to noise curve
+    const easeEntry = smoothstep(0, 1, item.entry)
+    const x = item.fromX * (1 - easeEntry) + cur.x * easeEntry
+    const y = item.fromY * (1 - easeEntry) + cur.y * easeEntry
+
+    // Velocity vector drives body orientation (neutral top-down art faces up = -90 deg)
+    const entryVx = (cur.x - item.fromX) * (1 - easeEntry) * 2.5
+    const entryVy = (cur.y - item.fromY) * (1 - easeEntry) * 2.5
+    const vx = (ahead.x - cur.x) / 0.06 + entryVx
+    const vy = (ahead.y - cur.y) / 0.06 + entryVy
+
+    if (vx * vx + vy * vy > 4) {
+      const targetHeading = (Math.atan2(vy, vx) * 180) / Math.PI + 90
+      item.headingDeg = lerpAngleDeg(item.headingDeg, targetHeading, Math.min(1, dtS * 8 + 0.12))
+    }
+
+    node.root.style.opacity = String(item.opacity * Math.min(1, item.entry * 2.2))
+    node.root.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${item.headingDeg.toFixed(1)}deg)`
+
+    // Alternate between active flapping bursts and calm gliding (wings held slightly cupped)
+    const cycle = ((t + item.glidePhase) % item.glidePeriodS) / item.glidePeriodS
+    // Glide window ~0.68..0.98 of each cycle with smooth blend edges
+    const glideAmount =
+      smoothstep(0.62, 0.72, cycle) * (1 - smoothstep(0.92, 1.0, cycle))
+    const flapAngle = 42 + 34 * Math.sin(t * item.flapHz * Math.PI * 2)
+    const glideAngle = 14 + 3 * Math.sin(t * 2.2)
+    const wingDeg = flapAngle * (1 - glideAmount) + glideAngle * glideAmount
+
+    if (node.leftWing) node.leftWing.style.transform = `rotateY(${wingDeg.toFixed(1)}deg)`
+    if (node.rightWing) node.rightWing.style.transform = `rotateY(${(-wingDeg).toFixed(1)}deg)`
+  }
+
+  function onTick(_time: number, deltaMs: number): void {
+    if (paused.value || destroyed) return
+    const dtS = Math.min(0.05, deltaMs / 1000)
+    for (let i = 0; i < items.value.length; i++) {
+      const item = items.value[i]
+      const node = nodes[i]
+      if (item && node) renderButterfly(item, node, dtS)
+    }
+  }
+
+  function attachTicker(): void {
+    if (tickerAttached) return
+    gsap.ticker.add(onTick)
+    tickerAttached = true
+  }
+
+  function detachTicker(): void {
+    if (!tickerAttached) return
+    gsap.ticker.remove(onTick)
+    tickerAttached = false
   }
 
   function killTimelines(): void {
-    gsap.killTweensOf(els)
     arrival?.kill()
-    drift?.kill()
     arrival = null
-    drift = null
-    arrived = false
   }
 
   function setupTimelines(): void {
     killTimelines()
     initialized = true
-    if (!els.length) return
+    if (!nodes.length) return
 
     const cfg = butterflyConfig
-
-    // Start off-screen and invisible.
     items.value.forEach((item, i) => {
-      const el = els[i]
-      if (el) gsap.set(el, { x: item.fromX, y: item.fromY, opacity: 0 })
+      item.entry = 0
+      const node = nodes[i]
+      if (node) node.root.style.opacity = '0'
     })
 
-    // Drift: one infinite closed-loop path per butterfly, all starting together.
-    drift = gsap.timeline({ paused: true })
-    items.value.forEach((item, i) => {
-      const el = els[i]
-      if (!el) return
-      const loop = gsap.timeline({ repeat: -1 })
-      item.waypoints.forEach((wp) => {
-        loop.to(el, { x: wp.x, y: wp.y, duration: wp.duration, ease: 'sine.inOut' })
-      })
-      drift?.add(loop, 0)
-    })
-
-    // Arrival: fly in from the edge, then hand off to the drift.
     arrival = gsap.timeline({
       paused: true,
-      onComplete: () => {
-        arrived = true
-        if (desiredActive && !document.hidden) drift?.play()
+      onUpdate: () => {
+        // Ensure scrubbed frames render immediately even when paused/scrubbed
+        if (paused.value) return
+        for (let i = 0; i < items.value.length; i++) {
+          const item = items.value[i]
+          const node = nodes[i]
+          if (item && node) renderButterfly(item, node, 0)
+        }
       },
     })
+
     items.value.forEach((item, i) => {
-      const el = els[i]
-      if (!el) return
       arrival?.to(
-        el,
-        { x: 0, y: 0, opacity: item.opacity, duration: cfg.flightDurationS, ease: 'power3.out' },
-        i * cfg.flightStaggerS,
+        item,
+        {
+          entry: 1,
+          duration: cfg.entryDurationS,
+          ease: 'power2.out',
+        },
+        i * cfg.entryStaggerS,
       )
     })
+
+    attachTicker()
   }
 
   async function attachAndSetup(): Promise<void> {
@@ -195,15 +287,11 @@ export function useButterflies() {
     if (desiredActive) start()
   }
 
-  /** Returns the "fly in from the edge" timeline (paused) for the Fase 4 master timeline. */
+  /** Returns the staggered arrival timeline for the master sequence (`butterfliesAtS`). */
   function flyIn(): gsap.core.Timeline | null {
     return arrival
   }
 
-  /**
-   * Marks the field as active (drift will run once the arrival timeline finishes) without
-   * playing the arrival — used when an external master timeline owns the fly-in timing.
-   */
   function arm(): void {
     if (destroyed) return
     desiredActive = true
@@ -214,29 +302,24 @@ export function useButterflies() {
     if (destroyed) return
     arm()
     if (document.hidden || !items.value.length) return
-    if (!arrived) arrival?.play()
-    else drift?.play()
+    arrival?.play()
   }
 
   function stop(): void {
     desiredActive = false
     paused.value = true
     arrival?.pause()
-    drift?.pause()
   }
 
   function onVisibilityChange(): void {
     if (document.hidden) {
-      // Pause without clearing intent, so it resumes on return.
       paused.value = true
       arrival?.pause()
-      drift?.pause()
       return
     }
     paused.value = false
     if (!desiredActive) return
-    if (arrived) drift?.play()
-    else arrival?.play()
+    arrival?.play()
   }
 
   function onResize(): void {
@@ -257,6 +340,7 @@ export function useButterflies() {
   function destroy(): void {
     if (destroyed) return
     destroyed = true
+    detachTicker()
     killTimelines()
     if (resizeTimer !== null) {
       window.clearTimeout(resizeTimer)
@@ -267,7 +351,7 @@ export function useButterflies() {
       window.removeEventListener('resize', onResize)
       listenerAttached = false
     }
-    els = []
+    nodes = []
     items.value = []
   }
 
@@ -278,8 +362,8 @@ export function useButterflies() {
 
     if (import.meta.env.DEV) {
       ;(window as unknown as { __butterflyField?: ButterflyFieldDebug }).__butterflyField = {
-        active: () => Number(!!arrival && arrival.isActive()) + Number(!!drift && drift.isActive()),
-        elements: () => els.length,
+        active: () => Number(desiredActive && !paused.value && items.value.some((it) => it.entry > 0)),
+        elements: () => nodes.length,
         listenerAttached: () => listenerAttached,
         destroyed: () => destroyed,
       }

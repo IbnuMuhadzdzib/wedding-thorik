@@ -7,7 +7,7 @@ import { useButterflies } from '../composables/useButterflies'
 
 const props = withDefaults(
   defineProps<{
-    /** Runs the field (fly-in + drift) while true; pauses/parks while false. */
+    /** Runs the field (fly-in + noise flight) while true; pauses/parks while false. */
     active?: boolean
   }>(),
   { active: false },
@@ -15,7 +15,6 @@ const props = withDefaults(
 
 const { items, containerRef, paused, init, flyIn, arm, start, stop, destroy } = useButterflies()
 
-// External control for the Fase 4 master timeline (arm + flyIn), plus the standalone demo.
 defineExpose({ arm, flyIn, start, stop })
 
 function setContainer(el: unknown): void {
@@ -49,11 +48,10 @@ onBeforeUnmount(destroy)
     <Butterfly
       v-for="item in items"
       :key="item.id"
-      :src="item.src"
+      :wing-src="item.wingSrc"
+      :body-src="item.bodySrc"
       :size-px="item.size"
-      :flap-duration-ms="item.flapDurationMs"
-      :paused="paused"
-      :style="{ left: `${item.leftPercent}%`, top: `${item.topPercent}%` }"
+      :style="{ left: `${item.homeXPercent}%`, top: `${item.homeYPercent}%` }"
     />
   </div>
 </template>
@@ -68,9 +66,8 @@ onBeforeUnmount(destroy)
 </style>
 
 <style>
-/* will-change only while the field is actually animating. */
 .butterfly-field.is-active .butterfly,
-.butterfly-field.is-active .butterfly__img {
+.butterfly-field.is-active .wing {
   will-change: transform;
 }
 </style>
