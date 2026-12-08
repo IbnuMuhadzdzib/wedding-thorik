@@ -7,7 +7,12 @@ dist-ssr
 
 # Local env / secrets
 .env
-.env.*
+.env*
+secrets/
+*service-account*.json
+*service_account*.json
+*-sa-key*.json
+google-credentials*.json
 
 # Playwright MCP artifacts
 .playwright-mcp

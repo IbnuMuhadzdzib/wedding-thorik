@@ -106,6 +106,110 @@ function devReferenceOverlayPlugin(): Plugin {
   }
 }
 
+/**
+ * Loads .env.local into process.env for DEV-only API middleware without overriding
+ * variables already set in the shell environment. Never logs values.
+ */
+function loadLocalEnv(): void {
+  const envPath = path.resolve(process.cwd(), '.env.local')
+  if (!fs.existsSync(envPath)) return
+
+  const raw = fs.readFileSync(envPath, 'utf8')
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    if (!trimmed || trimmed.startsWith('#')) continue
+    const eqIndex = trimmed.indexOf('=')
+    if (eqIndex <= 0) continue
+    const key = trimmed.slice(0, eqIndex).trim()
+    let val = trimmed.slice(eqIndex + 1).trim()
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1)
+    }
+    if (process.env[key] === undefined) {
+      process.env[key] = val
+    }
+  }
+}
+
+/**
+ * DEV-only middleware forwarding /api/* requests to local Vercel-style handlers.
+ * `apply: 'serve'` ensures it never runs or bundles during production builds.
+ */
+function devApiPlugin(): Plugin {
+  return {
+    name: 'dev-api-proxy',
+    apply: 'serve',
+    configureServer(server) {
+      loadLocalEnv()
+      if (!process.env.GOOGLE_SHEET_TAB) {
+        process.env.GOOGLE_SHEET_TAB = 'comments_test'
+      }
+
+      server.middlewares.use('/api', async (req, res, next) => {
+        const reqUrl = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
+        const cleanPath = reqUrl.pathname.replace(/^\/+|\/+$/g, '')
+
+        if (cleanPath !== 'comments') {
+          return next()
+        }
+
+        try {
+          const mod = await server.ssrLoadModule('/api/comments.ts')
+          const handler = mod.default as (
+            vReq: unknown,
+            vRes: unknown,
+          ) => Promise<void> | void
+
+          const query: Record<string, string | string[]> = {}
+          for (const [k, v] of reqUrl.searchParams.entries()) {
+            const existing = query[k]
+            if (existing === undefined) {
+              query[k] = v
+            } else if (Array.isArray(existing)) {
+              existing.push(v)
+            } else {
+              query[k] = [existing, v]
+            }
+          }
+
+          const vercelReq = Object.assign(req, { query })
+          const vercelRes = Object.assign(res, {
+            status(code: number) {
+              res.statusCode = code
+              return vercelRes
+            },
+            json(payload: unknown) {
+              if (!res.headersSent) {
+                res.setHeader('Content-Type', 'application/json; charset=utf-8')
+              }
+              res.end(JSON.stringify(payload))
+              return vercelRes
+            },
+            send(payload: unknown) {
+              if (typeof payload === 'object' && payload !== null && !Buffer.isBuffer(payload)) {
+                return vercelRes.json(payload)
+              }
+              res.end(payload as string | Buffer)
+              return vercelRes
+            },
+          })
+
+          await handler(vercelReq, vercelRes)
+        } catch {
+          if (!res.headersSent) {
+            res.statusCode = 500
+            res.setHeader('Content-Type', 'application/json; charset=utf-8')
+            res.end(JSON.stringify({ error: 'Terjadi kesalahan pada server lokal.' }))
+          }
+        }
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   resolve: {
@@ -113,5 +217,5 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  plugins: [vue(), invitationMetaPlugin(), devReferenceOverlayPlugin()],
+  plugins: [vue(), invitationMetaPlugin(), devReferenceOverlayPlugin(), devApiPlugin()],
 })
