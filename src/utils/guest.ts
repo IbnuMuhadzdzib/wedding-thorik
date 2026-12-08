@@ -15,3 +15,15 @@ export function getGuestName(search: string): string {
   // Slice by code points so emoji / surrogate pairs are never cut in half.
   return Array.from(name).slice(0, MAX_GUEST_LENGTH).join('')
 }
+
+/**
+ * Returns the sanitized ?to= query parameter for form prefill,
+ * or empty string when no guest query was provided.
+ */
+export function getGuestInputValue(search: string): string {
+  const raw = new URLSearchParams(search).get('to') ?? ''
+  const name = raw.replace(/\s+/g, ' ').trim()
+  if (!name) return ''
+
+  return Array.from(name).slice(0, MAX_GUEST_LENGTH).join('')
+}

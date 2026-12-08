@@ -1,21 +1,49 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, ref, watch, type Component } from 'vue'
 
 import ButterflyField from '../components/ButterflyField.vue'
-import ImgFrame from '../components/ImgFrame.vue'
 import Loader from '../components/Loader.vue'
 import MusicToggle from '../components/MusicToggle.vue'
 import OpenSequence from '../components/OpenSequence.vue'
 import SceneBackground from '../components/SceneBackground.vue'
 import { useAssetReady } from '../composables/useAssetReady'
 import { useAudio } from '../composables/useAudio'
+import { REVEAL_READY_KEY } from '../composables/useReveal'
 import { useScrollLock } from '../composables/useScrollLock'
 import { criticalAssets } from '../config/openSequence'
-import { invitation } from '../data/invitation'
-import { formatDateID } from '../utils/datetime'
+import { invitation, type SectionId } from '../data/invitation'
+import AkadSection from '../sections/AkadSection.vue'
+import ClosingSection from '../sections/ClosingSection.vue'
+import CoupleSection from '../sections/CoupleSection.vue'
+import DoaSection from '../sections/DoaSection.vue'
+import FooterSection from '../sections/FooterSection.vue'
+import GiftSection from '../sections/GiftSection.vue'
+import HeroSection from '../sections/HeroSection.vue'
+import ParkingSection from '../sections/ParkingSection.vue'
+import ReceptionsSection from '../sections/ReceptionsSection.vue'
+import RsvpSection from '../sections/RsvpSection.vue'
+import SaveTheDateSection from '../sections/SaveTheDateSection.vue'
+import TagUsSection from '../sections/TagUsSection.vue'
+import VerseSection from '../sections/VerseSection.vue'
 import { getGuestName } from '../utils/guest'
 
 type Phase = 'loading' | 'ready' | 'content'
+
+const sectionComponents: Record<SectionId, Component> = {
+  hero: HeroSection,
+  verse: VerseSection,
+  couple: CoupleSection,
+  'save-the-date': SaveTheDateSection,
+  akad: AkadSection,
+  receptions: ReceptionsSection,
+  'tag-us': TagUsSection,
+  gift: GiftSection,
+  doa: DoaSection,
+  parking: ParkingSection,
+  rsvp: RsvpSection,
+  closing: ClosingSection,
+  footer: FooterSection,
+}
 
 const isDev = import.meta.env.DEV
 const params = new URLSearchParams(window.location.search)
@@ -52,6 +80,13 @@ const isOpening = ref(false)
 const hasOpened = ref(false)
 const guestName = getGuestName(window.location.search)
 
+const revealReady = computed(() => phase.value === 'content')
+provide(REVEAL_READY_KEY, revealReady)
+
+const enabledSections = computed(() =>
+  invitation.sections.filter((section) => section.enabled).map((section) => section.id),
+)
+
 const {
   hasAudio,
   isPlaying: isMusicPlaying,
@@ -59,10 +94,13 @@ const {
   toggle: toggleMusic,
 } = useAudio(invitation.music.src)
 
-const heroRef = ref<HTMLElement | null>(null)
+const mainRef = ref<HTMLElement | null>(null)
+const sectionRefs = ref<Record<string, { focus?: () => void } | null>>({})
 const butterflyField = ref<InstanceType<typeof ButterflyField> | null>(null)
 
-const weddingDate = formatDateID(invitation.weddingDateISO)
+function setSectionRef(id: SectionId, el: unknown): void {
+  sectionRefs.value[id] = (el as { focus?: () => void } | null) ?? null
+}
 
 const { ready } = useAssetReady({
   sources: criticalAssets,
@@ -111,7 +149,12 @@ async function handleComplete(): Promise<void> {
   phase.value = 'content'
   isOpening.value = false
   await nextTick()
-  heroRef.value?.focus({ preventScroll: true })
+  const heroComp = sectionRefs.value.hero
+  if (heroComp?.focus) {
+    heroComp.focus()
+  } else {
+    mainRef.value?.focus({ preventScroll: true })
+  }
 }
 
 const showOpenSequence = computed(() => phase.value === 'ready' && !devForceStatic.value)
@@ -130,36 +173,19 @@ onBeforeUnmount(unlock)
   <div v-else class="invitation" :class="{ 'is-opening': isOpening }">
     <SceneBackground :show-curtain="showOpenSequence" />
 
-    <main class="content" :inert="phase !== 'content' || undefined" data-seq="content">
-      <section ref="heroRef" class="content__hero" tabindex="-1">
-        <p class="content__eyebrow">The Wedding of</p>
-        <h2 class="content__names" :aria-label="`${invitation.groom.nickname} & ${invitation.bride.nickname}`">
-          <span class="content__name">{{ invitation.groom.nickname }}</span>
-          <span class="content__amp">&amp;</span>
-          <span class="content__name">{{ invitation.bride.nickname }}</span>
-        </h2>
-        <p class="content__hashtag">{{ invitation.hashtag }}</p>
-        <p class="content__date">{{ weddingDate }}</p>
-        <div class="content__scroll-cue" aria-hidden="true">
-          <svg width="10" height="14" viewBox="0 0 10 14" fill="none">
-            <path
-              d="M5 1v11M1 8.5L5 12.5L9 8.5"
-              stroke="currentColor"
-              stroke-width="1.25"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </div>
-      </section>
-
-      <section class="content__below-fold">
-        <p class="content__note">Placeholder konten — section asli di Fase 7.</p>
-        <div class="content__slots" aria-label="placeholder slots">
-          <ImgFrame label="Divider" ratio="5 / 1" />
-        </div>
-        <div class="content__spacer" aria-hidden="true"></div>
-      </section>
+    <main
+      ref="mainRef"
+      class="content"
+      tabindex="-1"
+      :inert="phase !== 'content' || undefined"
+      data-seq="content"
+    >
+      <component
+        :is="sectionComponents[id]"
+        v-for="id in enabledSections"
+        :key="id"
+        :ref="(el: unknown) => setSectionRef(id, el)"
+      />
     </main>
 
     <ButterflyField ref="butterflyField" />
@@ -195,117 +221,8 @@ onBeforeUnmount(unlock)
   align-items: center;
 }
 
-.content__hero {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 100vh;
-  padding: 10.8vh 18% 36vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  text-align: center;
-  color: var(--color-ink);
-}
-
-.content__hero:focus {
+.content:focus {
   outline: none;
-}
-
-.content__eyebrow {
-  margin: 0 0 1rem;
-  font-family: var(--font-body);
-  font-weight: 500;
-  font-size: 0.875rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-ink);
-}
-
-.content__names {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.2rem;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(2.65rem, 12vw, 3.45rem);
-  line-height: 1.05;
-  color: var(--color-maroon);
-}
-
-.content__name {
-  display: block;
-}
-
-.content__amp {
-  display: block;
-  font-size: 0.54em;
-  line-height: 1.2;
-}
-
-.content__hashtag {
-  margin: 2.3rem 0 0.75rem;
-  font-family: var(--font-body);
-  font-weight: 500;
-  font-size: 0.8125rem;
-  letter-spacing: 0.02em;
-  color: var(--color-ink);
-}
-
-.content__date {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: clamp(1.05rem, 4.4vw, 1.3rem);
-  letter-spacing: 0.08em;
-  color: var(--color-ink);
-}
-
-.content__scroll-cue {
-  margin-top: 1.75rem;
-  width: 1.45rem;
-  height: 2.3rem;
-  border-radius: 999px;
-  border: 1px solid rgba(33, 37, 41, 0.65);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-ink);
-  opacity: 0.78;
-}
-
-.content__below-fold {
-  width: 100%;
-  min-height: 100vh;
-  padding: 3rem 1.25rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.5rem;
-  background-color: var(--color-maroon);
-  color: var(--color-on-dark);
-}
-
-.content__note {
-  margin: 0;
-  max-width: 24rem;
-  font-size: 0.8125rem;
-  opacity: 0.8;
-  text-align: center;
-}
-
-.content__slots {
-  width: 100%;
-  max-width: 24rem;
-  display: grid;
-  gap: 1rem;
-}
-
-.content__spacer {
-  width: 100%;
-  min-height: 60vh;
 }
 </style>
 

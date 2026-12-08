@@ -7,8 +7,12 @@
 :root {
   /* Colors (measured) */
   --color-maroon: #641f2b;        /* primary theme background */
+  --color-maroon-deep: #4a1520;   /* deep maroon border/heading accent */
   --color-maroon-light: #a53a4b;  /* gradient highlight / buttons */
   --color-blush: #e07385;         /* inner card radial highlight */
+  --color-cream: #faf5ed;         /* primary card cream surface */
+  --color-cream-deep: #f2e9db;    /* secondary cream surface */
+  --color-gold-border: #9c7d4d;   /* subtle botanical card trim */
   --color-ink: #212529;           /* dark text */
   --color-bg: #ffffff;            /* base background */
   --color-on-dark: #ffffff;       /* text on maroon */
