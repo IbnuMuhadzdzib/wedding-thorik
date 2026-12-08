@@ -31,6 +31,10 @@ export interface SubmitCommentPayload {
   message: string
   /** Anti-bot honeypot field; must remain empty. */
   honeypot?: string
+  /** Timestamp (ms) when the form was displayed to the user. */
+  ts?: number
+  /** Random client-generated ID for duplicate-submission protection. */
+  clientId?: string
 }
 
 export interface SubmitCommentResult {
@@ -199,4 +203,133 @@ export function createMemoryCommentsAdapter(initial: CommentItem[] = SEED_COMMEN
       return { ok: true, item: { ...item } }
     },
   }
+}
+
+interface ApiCommentResponseItem {
+  id: string
+  createdAt: string
+  name: string
+  attendance: AttendanceStatus
+  message: string
+}
+
+function mapApiItem(raw: ApiCommentResponseItem): CommentItem {
+  return {
+    id: raw.id,
+    author: raw.name,
+    attendance: VALID_ATTENDANCE.has(raw.attendance) ? raw.attendance : 'present',
+    message: raw.message ?? '',
+    createdAtISO: raw.createdAt,
+  }
+}
+
+/**
+ * Production adapter backed by /api/comments (Google Sheets serverless function).
+ */
+export function createApiCommentsAdapter(): CommentsAdapter {
+  return {
+    async list({ page, pageSize = COMMENTS_PAGE_SIZE }: ListCommentsParams): Promise<ListCommentsResult> {
+      const qs = new URLSearchParams({
+        page: String(Math.max(1, page)),
+        pageSize: String(Math.max(1, pageSize)),
+      })
+
+      let response: Response
+      try {
+        response = await fetch(`/api/comments?${qs.toString()}`, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+        })
+      } catch {
+        throw new Error('Tidak dapat terhubung ke server ucapan. Periksa koneksi Anda.')
+      }
+
+      let data: Record<string, unknown> | null = null
+      try {
+        data = (await response.json()) as Record<string, unknown>
+      } catch {
+        data = null
+      }
+
+      if (!response.ok) {
+        const msg =
+          data && typeof data.error === 'string'
+            ? data.error
+            : 'Gagal memuat daftar ucapan. Silakan coba lagi.'
+        throw new Error(msg)
+      }
+
+      const rawItems = Array.isArray(data?.items) ? (data.items as ApiCommentResponseItem[]) : []
+      const total = typeof data?.total === 'number' ? data.total : rawItems.length
+      const resPageSize = typeof data?.pageSize === 'number' ? data.pageSize : pageSize
+      const totalPages = Math.max(1, Math.ceil(total / Math.max(1, resPageSize)))
+      const resPage = typeof data?.page === 'number' ? data.page : page
+
+      return {
+        items: rawItems.map(mapApiItem),
+        total,
+        page: resPage,
+        pageSize: resPageSize,
+        totalPages,
+      }
+    },
+
+    async submit(payload: SubmitCommentPayload): Promise<SubmitCommentResult> {
+      let response: Response
+      try {
+        response = await fetch('/api/comments', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            name: payload.author,
+            attendance: payload.attendance,
+            message: payload.message,
+            hp: payload.honeypot ?? '',
+            ts: payload.ts ?? Date.now(),
+            clientId: payload.clientId ?? '',
+          }),
+        })
+      } catch {
+        return {
+          ok: false,
+          error: 'Koneksi bermasalah. Periksa jaringan Anda lalu coba lagi.',
+        }
+      }
+
+      let data: Record<string, unknown> | null = null
+      try {
+        data = (await response.json()) as Record<string, unknown>
+      } catch {
+        data = null
+      }
+
+      if (!response.ok) {
+        const msg =
+          data && typeof data.error === 'string'
+            ? data.error
+            : 'Gagal mengirim ucapan. Silakan coba lagi.'
+        return { ok: false, error: msg }
+      }
+
+      const rawItem = data?.item as ApiCommentResponseItem | undefined
+      return {
+        ok: true,
+        item: rawItem ? mapApiItem(rawItem) : undefined,
+      }
+    },
+  }
+}
+
+/**
+ * Selects the comments adapter based on VITE_COMMENTS_ADAPTER (`api` | `mock`).
+ * Defaults to `mock` in DEV when unset, and `api` in production.
+ */
+export function createCommentsAdapter(): CommentsAdapter {
+  const mode = (import.meta.env.VITE_COMMENTS_ADAPTER as string | undefined)?.trim().toLowerCase()
+  if (mode === 'api') return createApiCommentsAdapter()
+  if (mode === 'mock') return createMemoryCommentsAdapter()
+  return import.meta.env.DEV ? createMemoryCommentsAdapter() : createApiCommentsAdapter()
 }

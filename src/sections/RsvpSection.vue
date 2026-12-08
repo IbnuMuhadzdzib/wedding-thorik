@@ -8,13 +8,22 @@ import {
   COMMENTS_PAGE_SIZE,
   MAX_COMMENT_AUTHOR_LENGTH,
   MAX_COMMENT_MESSAGE_LENGTH,
-  createMemoryCommentsAdapter,
+  createCommentsAdapter,
   type AttendanceStatus,
   type CommentItem,
   type CommentsAdapter,
 } from '../services/commentsAdapter'
 import { formatCommentDateID } from '../utils/datetime'
 import { getGuestInputValue } from '../utils/guest'
+
+const SUBMITTED_HINT_KEY = 'wedding_rsvp_submitted'
+
+function generateClientId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `cid-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
 
 const props = defineProps<{
   adapter?: CommentsAdapter
@@ -23,14 +32,19 @@ const props = defineProps<{
 const sectionRef = ref<HTMLElement | null>(null)
 useReveal(sectionRef)
 
-const activeAdapter = props.adapter ?? createMemoryCommentsAdapter()
+const activeAdapter = props.adapter ?? createCommentsAdapter()
 
 const author = ref(getGuestInputValue(window.location.search))
 const attendance = ref<AttendanceStatus>('present')
 const message = ref('')
 const honeypot = ref('')
+const formShownAt = ref(Date.now())
+const clientId = ref(generateClientId())
 
 const isSubmitting = ref(false)
+const isLoadingList = ref(true)
+const listError = ref<string | null>(null)
+const hasSubmittedBefore = ref(false)
 const feedback = ref<{ type: 'ok' | 'err'; text: string } | null>(null)
 
 const items = ref<CommentItem[]>([])
@@ -51,11 +65,22 @@ function attendanceLabel(status: AttendanceStatus): string {
 }
 
 async function loadPage(targetPage: number): Promise<void> {
-  const res = await activeAdapter.list({ page: targetPage, pageSize: COMMENTS_PAGE_SIZE })
-  items.value = res.items
-  total.value = res.total
-  page.value = res.page
-  totalPages.value = res.totalPages
+  isLoadingList.value = true
+  listError.value = null
+  try {
+    const res = await activeAdapter.list({ page: targetPage, pageSize: COMMENTS_PAGE_SIZE })
+    items.value = res.items
+    total.value = res.total
+    page.value = res.page
+    totalPages.value = res.totalPages
+  } catch (err) {
+    listError.value =
+      err instanceof Error && err.message
+        ? err.message
+        : 'Gagal memuat daftar ucapan. Silakan coba lagi.'
+  } finally {
+    isLoadingList.value = false
+  }
 }
 
 async function handleSubmit(): Promise<void> {
@@ -63,28 +88,88 @@ async function handleSubmit(): Promise<void> {
   feedback.value = null
   isSubmitting.value = true
 
+  const snapshot = {
+    items: items.value.slice(),
+    total: total.value,
+    page: page.value,
+    totalPages: totalPages.value,
+  }
+
+  const trimmedAuthor = author.value.trim()
+  const trimmedMessage = message.value.trim()
+  const isHoneypotFilled = honeypot.value.trim().length > 0
+  const optimisticId = `optimistic-${Date.now()}`
+
+  if (!isHoneypotFilled && trimmedAuthor) {
+    const optimisticItem: CommentItem = {
+      id: optimisticId,
+      author: trimmedAuthor,
+      attendance: attendance.value,
+      message: trimmedMessage,
+      createdAtISO: new Date().toISOString(),
+    }
+    items.value = [optimisticItem, ...items.value].slice(0, COMMENTS_PAGE_SIZE)
+    total.value += 1
+    page.value = 1
+    totalPages.value = Math.max(1, Math.ceil(total.value / COMMENTS_PAGE_SIZE))
+  }
+
   try {
     const res = await activeAdapter.submit({
       author: author.value,
       attendance: attendance.value,
       message: message.value,
       honeypot: honeypot.value,
+      ts: formShownAt.value,
+      clientId: clientId.value,
     })
 
     if (!res.ok) {
+      items.value = snapshot.items
+      total.value = snapshot.total
+      page.value = snapshot.page
+      totalPages.value = snapshot.totalPages
       feedback.value = { type: 'err', text: res.error ?? 'Gagal mengirim ucapan.' }
       return
     }
 
+    if (res.item) {
+      const idx = items.value.findIndex((c) => c.id === optimisticId)
+      if (idx !== -1) {
+        items.value[idx] = res.item
+      } else {
+        items.value = [res.item, ...items.value].slice(0, COMMENTS_PAGE_SIZE)
+      }
+    }
+
     message.value = ''
+    clientId.value = generateClientId()
+    formShownAt.value = Date.now()
+    hasSubmittedBefore.value = true
+    try {
+      localStorage.setItem(SUBMITTED_HINT_KEY, '1')
+    } catch {
+      // Ignore storage errors (private browsing / restricted storage)
+    }
     feedback.value = { type: 'ok', text: 'Terima kasih! Ucapan dan doa Anda telah tercatat.' }
-    await loadPage(1)
+  } catch {
+    items.value = snapshot.items
+    total.value = snapshot.total
+    page.value = snapshot.page
+    totalPages.value = snapshot.totalPages
+    feedback.value = { type: 'err', text: 'Gagal mengirim ucapan. Silakan coba lagi.' }
   } finally {
     isSubmitting.value = false
   }
 }
 
 onMounted(() => {
+  formShownAt.value = Date.now()
+  try {
+    hasSubmittedBefore.value = localStorage.getItem(SUBMITTED_HINT_KEY) === '1'
+  } catch {
+    // Ignore storage errors
+  }
   loadPage(1)
 })
 </script>
@@ -185,10 +270,25 @@ onMounted(() => {
         <button class="rsvp__submit" type="submit" :disabled="isSubmitting">
           {{ isSubmitting ? 'Mengirim...' : 'Kirim' }}
         </button>
+
+        <p v-if="hasSubmittedBefore && !feedback" class="rsvp__hint">
+          Anda sudah pernah mengirim ucapan. Anda tetap dapat mengirim ucapan lagi jika diperlukan.
+        </p>
       </form>
 
       <div class="rsvp__list-wrap" data-reveal="up" data-reveal-stagger="4">
-        <ul v-if="items.length > 0" class="rsvp__list" aria-label="Daftar ucapan tamu">
+        <p v-if="isLoadingList && items.length === 0" class="rsvp__status" role="status">
+          Memuat ucapan...
+        </p>
+
+        <div v-else-if="listError && items.length === 0" class="rsvp__list-error" role="alert">
+          <p class="rsvp__list-error-text">{{ listError }}</p>
+          <button class="rsvp__retry-btn" type="button" @click="loadPage(page)">
+            Coba Lagi
+          </button>
+        </div>
+
+        <ul v-else-if="items.length > 0" class="rsvp__list" aria-label="Daftar ucapan tamu">
           <li v-for="item in items" :key="item.id" class="rsvp__item">
             <div class="rsvp__item-head">
               <strong class="rsvp__item-author">{{ item.author }}</strong>
@@ -543,10 +643,48 @@ onMounted(() => {
   color: rgba(255, 255, 255, 0.85);
 }
 
-.rsvp__empty {
+.rsvp__empty,
+.rsvp__status {
   text-align: center;
   font-size: 0.875rem;
   color: rgba(255, 255, 255, 0.88);
+}
+
+.rsvp__hint {
+  margin: -0.25rem 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.rsvp__list-error {
+  padding: 1rem;
+  border-radius: 0.85rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.rsvp__list-error-text {
+  margin: 0;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.rsvp__retry-btn {
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: transparent;
+  color: var(--color-on-dark);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .rsvp__pagination {
