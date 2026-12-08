@@ -3,12 +3,17 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import type { Schedule } from '../data/invitation'
 import { computeCountdownStage, type CountdownLabels } from '../utils/countdown'
+import type { EventFilter } from '../utils/guest'
 
-const props = defineProps<{
-  akad: Schedule
-  receptions: Schedule[]
-  labels: CountdownLabels
-}>()
+const props = withDefaults(
+  defineProps<{
+    akad: Schedule
+    receptions: Schedule[]
+    labels: CountdownLabels
+    eventFilter?: EventFilter
+  }>(),
+  { eventFilter: 'both' },
+)
 
 const nowMs = ref(Date.now())
 let timerId: number | null = null
@@ -43,7 +48,7 @@ function pad2(n: number): string {
 }
 
 const stage = computed(() =>
-  computeCountdownStage(nowMs.value, props.akad, props.receptions, props.labels),
+  computeCountdownStage(nowMs.value, props.akad, props.receptions, props.labels, props.eventFilter),
 )
 
 const cells = computed(() => [

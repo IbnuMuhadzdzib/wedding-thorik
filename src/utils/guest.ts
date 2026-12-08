@@ -1,19 +1,55 @@
+import type { InjectionKey } from 'vue'
+
 /**
- * Guest name from the ?to= query param.
- * Rendered with {{ }} only (never v-html). Always returns a safe, non-empty string.
+ * Guest name & event-filter utilities shared by the invitation page and /generator.
+ * Rendered with {{ }} only (never v-html).
  */
 
 export const GUEST_FALLBACK = 'Bapak/Ibu/Saudara/i'
+export const MAX_GUEST_LENGTH = 80
 
-const MAX_GUEST_LENGTH = 80
+export type EventFilter = 'both' | 'akad' | 'resepsi'
+
+export const EVENT_FILTER_KEY: InjectionKey<EventFilter> = Symbol('event-filter')
+
+export interface SanitizedGuestName {
+  name: string
+  truncated: boolean
+}
+
+/**
+ * Sanitizes a guest name according to the project rules:
+ * - normalizes tabs/newlines to spaces
+ * - strips ASCII & C1 control characters
+ * - collapses repeated whitespace and trims edges
+ * - caps at 80 Unicode code points (never splitting surrogate pairs / emoji)
+ */
+export function sanitizeGuestName(raw: string): SanitizedGuestName {
+  const cleaned = raw
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  if (!cleaned) {
+    return { name: '', truncated: false }
+  }
+
+  const points = Array.from(cleaned)
+  if (points.length <= MAX_GUEST_LENGTH) {
+    return { name: cleaned, truncated: false }
+  }
+
+  return {
+    name: points.slice(0, MAX_GUEST_LENGTH).join('').trim(),
+    truncated: true,
+  }
+}
 
 export function getGuestName(search: string): string {
   const raw = new URLSearchParams(search).get('to') ?? ''
-  const name = raw.replace(/\s+/g, ' ').trim()
-  if (!name) return GUEST_FALLBACK
-
-  // Slice by code points so emoji / surrogate pairs are never cut in half.
-  return Array.from(name).slice(0, MAX_GUEST_LENGTH).join('')
+  const { name } = sanitizeGuestName(raw)
+  return name || GUEST_FALLBACK
 }
 
 /**
@@ -22,8 +58,16 @@ export function getGuestName(search: string): string {
  */
 export function getGuestInputValue(search: string): string {
   const raw = new URLSearchParams(search).get('to') ?? ''
-  const name = raw.replace(/\s+/g, ' ').trim()
-  if (!name) return ''
+  return sanitizeGuestName(raw).name
+}
 
-  return Array.from(name).slice(0, MAX_GUEST_LENGTH).join('')
+/**
+ * Parses the ?e= event-filter query parameter.
+ * Any value other than "akad" or "resepsi" falls back to "both".
+ */
+export function parseEventFilter(search: string): EventFilter {
+  const raw = new URLSearchParams(search).get('e')?.trim().toLowerCase()
+  if (raw === 'akad') return 'akad'
+  if (raw === 'resepsi') return 'resepsi'
+  return 'both'
 }

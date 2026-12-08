@@ -103,6 +103,8 @@ export interface SectionConfig {
 }
 
 export interface Invitation {
+  /** Base deployment URL (e.g. https://undangan.example.com); empty until deployment domain is set. */
+  siteUrl: string
   /** Canonical primary wedding datetime (ISO 8601 +07:00). */
   weddingDateISO: string
   eyebrow: string
@@ -134,6 +136,8 @@ export interface Invitation {
   closing: string
   footerCredit: string
   music: Music
+  /** Default WhatsApp invitation message template (array of lines with placeholders). */
+  whatsappTemplate: string[]
   /** Ordered section list; toggle `enabled` to show/hide a section. */
   sections: SectionConfig[]
 }
@@ -168,6 +172,7 @@ const akadSchedule: Schedule = {
 }
 
 export const invitation: Invitation = {
+  siteUrl: '',
   weddingDateISO: scheduleTargetISO(akadSchedule),
   eyebrow: 'The Wedding of',
   hashtag: '',
@@ -266,6 +271,22 @@ export const invitation: Invitation = {
 
   // Title and artist stay empty until confirmed by client; audio loads from src/assets/bgm/.
   music: { enabled: true, src: '', title: '', artist: '' },
+
+  whatsappTemplate: [
+    'Assalamu’alaikum Warahmatullahi Wabarakatuh.',
+    '',
+    'Kepada Yth. *{{nama}}*,',
+    '',
+    'Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami, *{{mempelai}}*:',
+    '',
+    '{{acara}}',
+    '',
+    'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu. Informasi lengkap dan konfirmasi kehadiran dapat diakses melalui tautan berikut:',
+    '',
+    '{{link}}',
+    '',
+    'Wassalamu’alaikum Warahmatullahi Wabarakatuh.',
+  ],
 
   sections: [
     { id: 'hero', enabled: true },

@@ -51,6 +51,8 @@ Status yang digunakan:
 | `closing` | Kalimat penutup undangan | perlu dikonfirmasi |
 | `footerCredit` | Teks kredit footer | perlu dikonfirmasi |
 | `music.enabled` / `music.title` / `music.artist` | Pengaturan musik latar, judul, dan artis (file di `src/assets/bgm/`) | belum dari klien |
+| `siteUrl` | Domain publik undangan untuk `/generator` dan `og:url` | belum dari klien |
+| `whatsappTemplate` | Template pesan WhatsApp bernuansa islami di `/generator` | perlu dikonfirmasi |
 
 ## Status Section (`sections[]`)
 
@@ -84,9 +86,10 @@ Hal-hal yang perlu ditanyakan/dikonfirmasi ke klien sebelum finalisasi:
 9. Kepastian apakah undangan ditujukan kepada **semua tamu untuk kedua acara sekaligus** (akad & resepsi) atau perlu pemisahan tamu/undangan.
 10. Pilihan **lagu/musik latar** (serta info e-wallet / alamat kirim kado fisik bila ingin ditambahkan).
 
-## Aset Tab Browser
+## Aset Tab Browser & Pratinjau Tautan (OG)
 
 - `public/favicon.svg`: **perlu favicon bertema pernikahan** sebelum rilis (jangan menggunakan ikon daun pembuat untuk tab undangan).
+- `public/og-placeholder.svg` (`og:image`): **gambar OG ukuran 1200×630 (format PNG/JPG/WebP) perlu dibuat** sebelum rilis agar pratinjau WhatsApp/Twitter tampil optimal (saat ini masih menunjuk placeholder SVG).
 
 ## Validasi Otomatis Sebelum Deploy
 

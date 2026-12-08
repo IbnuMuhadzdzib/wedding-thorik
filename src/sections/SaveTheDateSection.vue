@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { inject, ref } from 'vue'
 
 import BotanicalCrest from '../components/BotanicalCrest.vue'
 import Countdown from '../components/Countdown.vue'
 import { useReveal } from '../composables/useReveal'
 import { invitation } from '../data/invitation'
+import { EVENT_FILTER_KEY } from '../utils/guest'
 
 const sectionRef = ref<HTMLElement | null>(null)
 useReveal(sectionRef)
+const eventFilter = inject(EVENT_FILTER_KEY, 'both')
 </script>
 
 <template>
@@ -24,6 +26,7 @@ useReveal(sectionRef)
       <Countdown
         :akad="invitation.akad"
         :receptions="invitation.receptions"
+        :event-filter="eventFilter"
         :labels="{
           akadLabel: invitation.countdownTargetAkadLabel,
           receptionLabel: invitation.countdownTargetReceptionLabel,

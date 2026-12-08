@@ -20,6 +20,7 @@ const exampleAkad: Schedule = {
 }
 
 export const exampleInvitation: Invitation = {
+  siteUrl: 'https://undangan.example.com',
   weddingDateISO: scheduleTargetISO(exampleAkad),
   eyebrow: 'The Wedding of',
   hashtag: '#RakaNadiaForever',
@@ -151,6 +152,22 @@ export const exampleInvitation: Invitation = {
 
   footerCredit: 'Undangan Pernikahan Digital',
   music: { enabled: true, src: '', title: '', artist: '' },
+
+  whatsappTemplate: [
+    'Assalamu’alaikum Warahmatullahi Wabarakatuh.',
+    '',
+    'Kepada Yth. *{{nama}}*,',
+    '',
+    'Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami, *{{mempelai}}*:',
+    '',
+    '{{acara}}',
+    '',
+    'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu. Informasi lengkap dan konfirmasi kehadiran dapat diakses melalui tautan berikut:',
+    '',
+    '{{link}}',
+    '',
+    'Wassalamu’alaikum Warahmatullahi Wabarakatuh.',
+  ],
 
   sections: [
     { id: 'hero', enabled: true },

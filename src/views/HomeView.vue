@@ -25,7 +25,7 @@ import RsvpSection from '../sections/RsvpSection.vue'
 import SaveTheDateSection from '../sections/SaveTheDateSection.vue'
 import TagUsSection from '../sections/TagUsSection.vue'
 import VerseSection from '../sections/VerseSection.vue'
-import { getGuestName } from '../utils/guest'
+import { EVENT_FILTER_KEY, getGuestName, parseEventFilter } from '../utils/guest'
 
 type Phase = 'loading' | 'ready' | 'content'
 
@@ -79,12 +79,21 @@ const phase = ref<Phase>('loading')
 const isOpening = ref(false)
 const hasOpened = ref(false)
 const guestName = getGuestName(window.location.search)
+const eventFilter = parseEventFilter(window.location.search)
 
 const revealReady = computed(() => phase.value === 'content')
 provide(REVEAL_READY_KEY, revealReady)
+provide(EVENT_FILTER_KEY, eventFilter)
 
 const enabledSections = computed(() =>
-  invitation.sections.filter((section) => section.enabled).map((section) => section.id),
+  invitation.sections
+    .filter((section) => {
+      if (!section.enabled) return false
+      if (eventFilter === 'akad' && section.id === 'receptions') return false
+      if (eventFilter === 'resepsi' && section.id === 'akad') return false
+      return true
+    })
+    .map((section) => section.id),
 )
 
 const {

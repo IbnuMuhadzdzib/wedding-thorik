@@ -153,6 +153,9 @@ if (invitation.music.enabled === false) {
 if (!invitation.music.title?.trim()) warnings.push('music.title (kosong)')
 if (!invitation.music.artist?.trim()) warnings.push('music.artist (kosong)')
 
+if (!invitation.siteUrl?.trim()) warnings.push('siteUrl (kosong — generator memakai origin aktif & og:url menunggu domain)')
+if (!invitation.whatsappTemplate?.length) warnings.push('whatsappTemplate (kosong)')
+
 const disabledSections = invitation.sections.filter((s) => !s.enabled).map((s) => s.id)
 if (disabledSections.length) {
   warnings.push(`sections nonaktif: ${disabledSections.join(', ')}`)

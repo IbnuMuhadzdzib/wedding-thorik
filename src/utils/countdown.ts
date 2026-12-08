@@ -1,4 +1,5 @@
 import { scheduleTargetISO, type Schedule } from '../data/invitation.ts'
+import type { EventFilter } from './guest.ts'
 
 export interface CountdownLabels {
   akadLabel: string
@@ -28,17 +29,27 @@ export function computeCountdownStage(
   akad: Schedule,
   receptions: Schedule[],
   labels: CountdownLabels,
+  eventFilter: EventFilter = 'both',
 ): CountdownState {
-  const targets: { label: string; targetMs: number }[] = [
-    {
+  const targets: { label: string; targetMs: number }[] = []
+
+  if (eventFilter === 'both' || eventFilter === 'akad') {
+    targets.push({
       label: labels.akadLabel,
       targetMs: new Date(scheduleTargetISO(akad)).getTime(),
-    },
-    ...receptions.map((rec) => ({
-      label: rec.sessionLabel ? `${labels.receptionLabel} — ${rec.sessionLabel}` : labels.receptionLabel,
-      targetMs: new Date(scheduleTargetISO(rec)).getTime(),
-    })),
-  ].sort((a, b) => a.targetMs - b.targetMs)
+    })
+  }
+
+  if (eventFilter === 'both' || eventFilter === 'resepsi') {
+    for (const rec of receptions) {
+      targets.push({
+        label: rec.sessionLabel ? `${labels.receptionLabel} — ${rec.sessionLabel}` : labels.receptionLabel,
+        targetMs: new Date(scheduleTargetISO(rec)).getTime(),
+      })
+    }
+  }
+
+  targets.sort((a, b) => a.targetMs - b.targetMs)
 
   const upcoming = targets.find((t) => t.targetMs > nowMs)
   if (!upcoming) {
