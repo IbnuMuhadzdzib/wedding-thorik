@@ -178,7 +178,7 @@ export const invitation: Invitation = {
   hashtag: '',
 
   groom: {
-    nickname: 'Farhan',
+    nickname: 'Ibnu',
     fullName: 'Ibnu Farhan Thorik',
     childOrderText: 'Putra kedua',
     father: { name: 'Bapak Sutan Dewantara', deceased: true },

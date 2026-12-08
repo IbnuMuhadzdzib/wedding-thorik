@@ -17,7 +17,7 @@ Status yang digunakan:
 | `eyebrow` | Teks pembuka hero & cover | perlu dikonfirmasi |
 | `hashtag` | Tagar acara pasangan | belum dari klien |
 | `groom.fullName` | Nama lengkap mempelai pria | sudah diterima |
-| `groom.nickname` | Nama panggilan mempelai pria | sudah diterima |
+| `groom.nickname` | Nama panggilan mempelai pria (nilai sementara, perlu dikonfirmasi klien) | perlu dikonfirmasi |
 | `groom.childOrderText` | Keterangan urutan anak mempelai pria | sudah diterima |
 | `groom.father.name` / `deceased` | Nama ayah mempelai pria + penanda almarhum | sudah diterima |
 | `groom.mother.name` | Nama ibu mempelai pria | sudah diterima |

@@ -33,6 +33,7 @@ const sectionRef = ref<HTMLElement | null>(null)
 useReveal(sectionRef)
 
 const activeAdapter = props.adapter ?? createCommentsAdapter()
+const mockBadgeText = import.meta.env.DEV && activeAdapter.isMock ? 'DATA TIRUAN (mock)' : ''
 
 const author = ref(getGuestInputValue(window.location.search))
 const attendance = ref<AttendanceStatus>('present')
@@ -186,6 +187,10 @@ onMounted(() => {
       </h2>
       <p class="rsvp__subtitle" data-reveal="up" data-reveal-stagger="2">
         {{ invitation.rsvpSubtitle }}
+      </p>
+
+      <p v-if="mockBadgeText" class="rsvp__mock-badge" role="note">
+        {{ mockBadgeText }}
       </p>
 
       <div class="rsvp__count" data-reveal="scale" data-reveal-stagger="2">
@@ -376,6 +381,19 @@ onMounted(() => {
   font-size: 0.875rem;
   color: rgba(255, 255, 255, 0.92);
   text-align: center;
+}
+
+.rsvp__mock-badge {
+  margin: 0;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(254, 243, 199, 0.16);
+  border: 1px solid rgba(254, 243, 199, 0.45);
+  color: #fef3c7;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .rsvp__count {

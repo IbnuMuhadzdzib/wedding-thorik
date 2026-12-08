@@ -107,6 +107,33 @@ const {
 const mainRef = ref<HTMLElement | null>(null)
 const sectionRefs = ref<Record<string, { focus?: () => void } | null>>({})
 const butterflyField = ref<InstanceType<typeof ButterflyField> | null>(null)
+const heroVisible = ref(true)
+let heroObserver: IntersectionObserver | null = null
+
+function setupHeroObserver(): void {
+  heroObserver?.disconnect()
+  const heroEl = mainRef.value?.querySelector('.content__hero')
+  if (!heroEl || typeof IntersectionObserver === 'undefined') return
+
+  heroObserver = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[0]
+      if (entry) heroVisible.value = entry.isIntersecting
+    },
+    { threshold: 0.15 },
+  )
+  heroObserver.observe(heroEl)
+}
+
+watch(phase, async (nextPhase) => {
+  if (nextPhase === 'content') {
+    await nextTick()
+    setupHeroObserver()
+  } else {
+    heroObserver?.disconnect()
+    heroVisible.value = true
+  }
+})
 
 function setSectionRef(id: SectionId, el: unknown): void {
   sectionRefs.value[id] = (el as { focus?: () => void } | null) ?? null
@@ -175,7 +202,10 @@ onMounted(() => {
   if (!devStaticParam) lock()
 })
 
-onBeforeUnmount(unlock)
+onBeforeUnmount(() => {
+  heroObserver?.disconnect()
+  unlock()
+})
 </script>
 
 <template>
@@ -199,7 +229,11 @@ onBeforeUnmount(unlock)
       />
     </main>
 
-    <ButterflyField ref="butterflyField" />
+    <ButterflyField
+      ref="butterflyField"
+      :active="hasOpened || phase === 'content'"
+      :visible="heroVisible"
+    />
 
     <MusicToggle
       v-if="hasAudio && (hasOpened || phase === 'content')"

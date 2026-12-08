@@ -156,27 +156,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
     :style="{ opacity: overlayOpacity }"
   />
 
-  <aside class="dev-layout" aria-label="DEV Layout Tool">
+  <aside class="dev-layout" :class="{ 'is-collapsed': collapsed }" aria-label="DEV Layout Tool">
     <div class="dev-layout__bar">
       <button class="dev-btn dev-btn--primary" type="button" @click="collapsed = !collapsed">
-        {{ collapsed ? 'Layout DEV' : 'Tutup Panel' }}
+        {{ collapsed ? 'DEV' : 'Tutup Panel' }}
       </button>
-      <button
-        class="dev-btn"
-        :class="{ 'is-on': forceStaticHero }"
-        type="button"
-        @click="forceStaticHero = !forceStaticHero"
-      >
-        {{ forceStaticHero ? 'Mode Statis: ON' : 'Lihat Statis' }}
-      </button>
-      <button
-        class="dev-btn"
-        :class="{ 'is-on': overlayVisible }"
-        type="button"
-        @click="overlayVisible = !overlayVisible"
-      >
-        Ref {{ overlayVisible ? `${Math.round(overlayOpacity * 100)}%` : 'OFF' }}
-      </button>
+      <template v-if="!collapsed">
+        <button
+          class="dev-btn"
+          :class="{ 'is-on': forceStaticHero }"
+          type="button"
+          @click="forceStaticHero = !forceStaticHero"
+        >
+          {{ forceStaticHero ? 'Mode Statis: ON' : 'Lihat Statis' }}
+        </button>
+        <button
+          class="dev-btn"
+          :class="{ 'is-on': overlayVisible }"
+          type="button"
+          @click="overlayVisible = !overlayVisible"
+        >
+          Ref {{ overlayVisible ? `${Math.round(overlayOpacity * 100)}%` : 'OFF' }}
+        </button>
+      </template>
     </div>
 
     <div v-if="!collapsed" class="dev-layout__body">
@@ -338,6 +340,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
   font-family: var(--font-body);
   font-size: 0.72rem;
   color: #fff;
+}
+
+.dev-layout.is-collapsed {
+  top: auto;
+  right: auto;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  opacity: 0.75;
+}
+
+.dev-layout.is-collapsed:hover {
+  opacity: 1;
 }
 
 .dev-layout__bar {

@@ -210,6 +210,24 @@ function devApiPlugin(): Plugin {
   }
 }
 
+/**
+ * Fails production builds immediately if VITE_COMMENTS_ADAPTER=mock is set.
+ */
+function forbidMockInProdPlugin(): Plugin {
+  return {
+    name: 'forbid-mock-in-prod',
+    apply: 'build',
+    configResolved() {
+      const mode = process.env.VITE_COMMENTS_ADAPTER?.trim().toLowerCase()
+      if (mode === 'mock') {
+        throw new Error(
+          'Build produksi dibatalkan: VITE_COMMENTS_ADAPTER=mock tidak diizinkan untuk build produksi.',
+        )
+      }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   resolve: {
@@ -217,5 +235,11 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  plugins: [vue(), invitationMetaPlugin(), devReferenceOverlayPlugin(), devApiPlugin()],
+  plugins: [
+    forbidMockInProdPlugin(),
+    vue(),
+    invitationMetaPlugin(),
+    devReferenceOverlayPlugin(),
+    devApiPlugin(),
+  ],
 })

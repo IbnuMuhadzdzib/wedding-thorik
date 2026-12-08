@@ -56,6 +56,24 @@ function walkSrc(dir) {
 
 walkSrc(srcDir)
 
+// 1b. If dist/ exists, verify DEV-only mock data did not leak into production bundle
+const distAssetsDir = path.join(rootDir, 'dist', 'assets')
+if (fs.existsSync(distAssetsDir)) {
+  const MOCK_LEAK_PATTERNS = [
+    { label: 'mock seed author "Ahmad Fauzi"', regex: /Ahmad Fauzi/ },
+    { label: 'mock dev badge "DATA TIRUAN"', regex: /DATA TIRUAN/ },
+  ]
+  for (const entry of fs.readdirSync(distAssetsDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !/\.(js|css|html)$/.test(entry.name)) continue
+    const text = fs.readFileSync(path.join(distAssetsDir, entry.name), 'utf8')
+    for (const pat of MOCK_LEAK_PATTERNS) {
+      if (pat.regex.test(text)) {
+        failures.push(`dist/assets/${entry.name} contains ${pat.label}`)
+      }
+    }
+  }
+}
+
 // 2. Compare client-specific fields against invitation.example.ts
 const COMPARE_PATHS = [
   ['groom.nickname', invitation.groom.nickname, exampleInvitation.groom.nickname],

@@ -9,8 +9,10 @@ const props = withDefaults(
   defineProps<{
     /** Runs the field (fly-in + noise flight) while true; pauses/parks while false. */
     active?: boolean
+    /** Controls smooth visibility; pauses flight when hidden (e.g. outside hero scene). */
+    visible?: boolean
   }>(),
-  { active: false },
+  { active: false, visible: true },
 )
 
 const { items, containerRef, paused, init, flyIn, arm, start, stop, destroy } = useButterflies()
@@ -22,15 +24,26 @@ function setContainer(el: unknown): void {
 }
 
 onMounted(() => {
-  if (props.active) start()
+  if (props.active && props.visible) start()
   void init()
 })
 
 watch(
   () => props.active,
   (isActive) => {
-    if (isActive) start()
-    else stop()
+    if (isActive && props.visible) start()
+    else if (!isActive) stop()
+  },
+)
+
+watch(
+  () => props.visible,
+  (isVisible) => {
+    if (!isVisible) {
+      stop()
+    } else if (props.active) {
+      start()
+    }
   },
 )
 
@@ -41,7 +54,7 @@ onBeforeUnmount(destroy)
   <div
     :ref="setContainer"
     class="butterfly-field"
-    :class="{ 'is-active': !paused }"
+    :class="{ 'is-active': !paused && visible, 'is-hidden': !visible }"
     :style="{ zIndex: butterflyConfig.zIndex }"
     aria-hidden="true"
   >
@@ -62,6 +75,18 @@ onBeforeUnmount(destroy)
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.butterfly-field.is-hidden {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .butterfly-field {
+    transition-duration: 0.2s;
+  }
 }
 </style>
 
