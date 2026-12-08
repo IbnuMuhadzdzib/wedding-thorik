@@ -133,7 +133,7 @@ function parentLine(person: Person): string {
   margin: 0.25rem 0 0;
   font-family: var(--font-accent);
   font-weight: 400;
-  font-size: clamp(1.65rem, 7vw, 2rem);
+  font-size: clamp(1.65rem, 7cqw, 2rem);
   line-height: 1.2;
   color: var(--color-maroon);
 }
@@ -160,7 +160,7 @@ function parentLine(person: Person): string {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(2.15rem, 9.5vw, 2.6rem);
+  font-size: clamp(2.15rem, 9.5cqw, 2.6rem);
   line-height: 1.1;
   color: var(--color-maroon);
   overflow-wrap: anywhere;

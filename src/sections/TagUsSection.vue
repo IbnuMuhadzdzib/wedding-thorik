@@ -82,7 +82,7 @@ useReveal(sectionRef)
   margin: 0;
   font-family: var(--font-accent);
   font-weight: 400;
-  font-size: clamp(1.7rem, 7vw, 2.05rem);
+  font-size: clamp(1.7rem, 7cqw, 2.05rem);
   letter-spacing: 0.08em;
   color: var(--color-on-dark);
 }

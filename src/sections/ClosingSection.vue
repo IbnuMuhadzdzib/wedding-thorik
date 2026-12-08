@@ -67,7 +67,7 @@ const coupleNames = computed(
   margin: 0.25rem 0 0;
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(2.15rem, 9.5vw, 2.75rem);
+  font-size: clamp(2.15rem, 9.5cqw, 2.75rem);
   line-height: 1.15;
   color: var(--color-maroon);
 }

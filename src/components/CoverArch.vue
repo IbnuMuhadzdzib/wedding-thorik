@@ -45,7 +45,7 @@ defineProps<{
 <style scoped>
 .arch {
   position: relative;
-  width: min(11.5rem, 48vw);
+  width: min(11.5rem, 48cqw);
 }
 
 .arch__svg {
@@ -61,7 +61,7 @@ defineProps<{
   transform: translate(-50%, -50%);
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(2rem, 10vw, 2.75rem);
+  font-size: clamp(2rem, 10cqw, 2.75rem);
   color: #f3e3d3;
   letter-spacing: 0.04em;
   white-space: nowrap;

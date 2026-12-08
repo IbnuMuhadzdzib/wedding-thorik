@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
 .countdown__num {
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: clamp(1.55rem, 6.5vw, 1.9rem);
+  font-size: clamp(1.55rem, 6.5cqw, 1.9rem);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }

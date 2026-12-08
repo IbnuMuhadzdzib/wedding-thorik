@@ -92,8 +92,11 @@ const initials = computed(() => {
 
 <style scoped>
 .cover {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100dvh;
   z-index: 91;
   display: flex;
   align-items: center;
@@ -226,8 +229,8 @@ const initials = computed(() => {
 .cover__card {
   position: relative;
   z-index: 0;
-  width: min(26rem, 84vw);
-  min-height: min(41rem, 82vh);
+  width: min(26rem, 84cqw);
+  min-height: min(41rem, 82cqh);
   padding: 2.75rem 1.5rem 3.5rem;
   display: flex;
   flex-direction: column;
@@ -255,7 +258,7 @@ const initials = computed(() => {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(2.1rem, 10.5vw, 2.85rem);
+  font-size: clamp(2.1rem, 10.5cqw, 2.85rem);
   line-height: 1.1;
   color: var(--color-maroon);
 }
@@ -313,5 +316,48 @@ const initials = computed(() => {
 /* Set by the parent once the sequence starts, so the faded cover never blocks input. */
 .cover.is-dismissed {
   pointer-events: none;
+}
+
+/* Short viewports (e.g. 1366x600): keep every cover line and the button visible. */
+@media (max-height: 720px) {
+  .cover {
+    padding: 1.25rem 1rem 1.5rem;
+  }
+
+  .cover__card {
+    width: min(23rem, 90cqw);
+    min-height: 0;
+    padding: 1.15rem 1rem 1.4rem;
+    gap: 0.25rem;
+    border-radius: 999px 999px 14px 14px;
+  }
+
+  .cover__card :deep(.arch) {
+    width: min(7.6rem, 42cqw);
+  }
+
+  .cover__eyebrow {
+    margin-top: 0.35rem;
+    font-size: 0.68rem;
+  }
+
+  .cover__names {
+    font-size: clamp(1.65rem, 8.5cqw, 2.2rem);
+  }
+
+  .cover__to {
+    margin-top: 0.45rem;
+    font-size: 0.66rem;
+  }
+
+  .cover__guest {
+    font-size: 0.98rem;
+  }
+
+  .cover__button {
+    margin-top: 0.5rem;
+    padding: 0.5rem 1.15rem;
+    font-size: 0.7rem;
+  }
 }
 </style>

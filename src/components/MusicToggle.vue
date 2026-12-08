@@ -3,6 +3,8 @@ defineProps<{
   isPlaying: boolean
   /** Shifts upward via transform while the opening skip button occupies bottom-right. */
   elevated?: boolean
+  /** Positions the control inside the desktop rail instead of the viewport. */
+  contained?: boolean
 }>()
 
 defineEmits<{
@@ -13,7 +15,7 @@ defineEmits<{
 <template>
   <button
     class="music-toggle"
-    :class="{ 'is-playing': isPlaying, 'is-elevated': elevated }"
+    :class="{ 'is-playing': isPlaying, 'is-elevated': elevated, 'is-contained': contained }"
     type="button"
     :aria-label="isPlaying ? 'Matikan musik' : 'Nyalakan musik'"
     :aria-pressed="isPlaying"
@@ -49,6 +51,12 @@ defineEmits<{
   justify-content: center;
   cursor: pointer;
   transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.music-toggle.is-contained {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
 }
 
 .music-toggle.is-elevated {

@@ -1,11 +1,11 @@
 /**
- * Body scroll lock that reliably blocks scrolling and restores the exact
- * previous scroll position on release, so unlocking never causes a jump.
+ * Scroll lock with an exact scroll-position restore so unlocking never jumps.
  *
- * Technique: pin the body with `position: fixed` + `top: -scrollY` (the only
- * approach that also blocks programmatic scrolling), then restore on unlock.
+ * Without a target it locks the body (`position: fixed` + `top: -scrollY`).
+ * With a target (the desktop rail's internal scroller) it only freezes that
+ * element's overflow, which keeps the decorative panel and document stable.
  */
-export function useScrollLock() {
+export function useScrollLock(target?: () => HTMLElement | null) {
   let locked = false
   let savedY = 0
   let saved: {
@@ -16,9 +16,23 @@ export function useScrollLock() {
     width: string
     overflow: string
   } | null = null
+  let savedElement: { el: HTMLElement; overflowY: string; scrollTop: number } | null = null
 
   function lock(): void {
     if (locked) return
+    const el = target?.() ?? null
+
+    if (el) {
+      locked = true
+      savedElement = {
+        el,
+        overflowY: el.style.overflowY,
+        scrollTop: el.scrollTop,
+      }
+      el.style.overflowY = 'hidden'
+      return
+    }
+
     locked = true
     savedY = window.scrollY
 
@@ -42,9 +56,23 @@ export function useScrollLock() {
   }
 
   function unlock(): void {
-    if (!locked || !saved) return
-    locked = false
+    if (!locked) return
 
+    if (savedElement) {
+      const { el, overflowY, scrollTop } = savedElement
+      locked = false
+      savedElement = null
+      el.style.overflowY = overflowY
+      if (el.scrollTop !== scrollTop) el.scrollTop = scrollTop
+      return
+    }
+
+    if (!saved) {
+      locked = false
+      return
+    }
+
+    locked = false
     const body = document.body
     body.style.position = saved.position
     body.style.top = saved.top

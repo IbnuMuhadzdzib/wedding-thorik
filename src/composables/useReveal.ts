@@ -1,6 +1,8 @@
 import { inject, onBeforeUnmount, onMounted, watch, type InjectionKey, type Ref } from 'vue'
 
 export const REVEAL_READY_KEY: InjectionKey<Ref<boolean>> = Symbol('revealReady')
+/** Scroll container used as the IntersectionObserver root (desktop rail). Null = viewport. */
+export const REVEAL_ROOT_KEY: InjectionKey<Ref<HTMLElement | null>> = Symbol('revealRoot')
 
 const STAGGER_STEP_MS = 110
 const MAX_STAGGER_MS = 550
@@ -15,6 +17,7 @@ const FALLBACK_CLEANUP_MS = 1350
  */
 export function useReveal(containerRef: Ref<HTMLElement | null>) {
   const readyRef = inject(REVEAL_READY_KEY, null)
+  const rootRef = inject(REVEAL_ROOT_KEY, null)
 
   let observer: IntersectionObserver | null = null
   const timers = new Set<number>()
@@ -98,6 +101,7 @@ export function useReveal(containerRef: Ref<HTMLElement | null>) {
         }
       },
       {
+        root: rootRef?.value ?? null,
         rootMargin: '0px 0px -6% 0px',
         threshold: 0.08,
       },

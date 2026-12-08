@@ -11,20 +11,26 @@ const props = withDefaults(
     active?: boolean
     /** Controls smooth visibility; pauses flight when hidden (e.g. outside hero scene). */
     visible?: boolean
+    /** Ambient mode: appears settled immediately instead of flying in from off-screen. */
+    settled?: boolean
   }>(),
-  { active: false, visible: true },
+  { active: false, visible: true, settled: false },
 )
 
-const { items, containerRef, paused, init, flyIn, arm, start, stop, destroy } = useButterflies()
+const { items, containerRef, paused, init, flyIn, arm, settle, start, stop, destroy } =
+  useButterflies()
 
-defineExpose({ arm, flyIn, start, stop })
+defineExpose({ arm, flyIn, settle, start, stop })
 
 function setContainer(el: unknown): void {
   containerRef.value = el instanceof HTMLElement ? el : null
 }
 
 onMounted(() => {
-  if (props.active && props.visible) start()
+  if (props.active && props.visible) {
+    if (props.settled) settle()
+    else start()
+  }
   void init()
 })
 

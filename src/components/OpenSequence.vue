@@ -14,6 +14,8 @@ const props = defineProps<{
   butterflies?: () => gsap.core.Timeline | null
   /** Marks the butterfly field active so its drift runs after the fly-in. */
   armButterflies?: () => void
+  /** Keeps the skip control inside the desktop rail. */
+  contained?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -180,6 +182,7 @@ onBeforeUnmount(() => {
     <button
       v-if="started && !reduced && skipVisible"
       class="seq-skip"
+      :class="{ 'is-contained': contained }"
       type="button"
       aria-label="Lewati animasi pembuka"
       :disabled="skipped"
@@ -217,6 +220,12 @@ onBeforeUnmount(() => {
   text-transform: uppercase;
   cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.seq-skip.is-contained {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
 }
 
 .seq-skip:hover {

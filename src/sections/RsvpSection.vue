@@ -370,7 +370,7 @@ onMounted(() => {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(2rem, 8.5vw, 2.5rem);
+  font-size: clamp(2rem, 8.5cqw, 2.5rem);
   color: var(--color-on-dark);
   text-align: center;
 }

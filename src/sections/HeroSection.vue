@@ -42,8 +42,8 @@ defineExpose({ focus })
 .content__hero {
   box-sizing: border-box;
   width: 100%;
-  min-height: 100vh;
-  padding: 10.8vh 18% 36vh;
+  min-height: 100cqh;
+  padding: 10.8cqh 18% 36cqh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -74,7 +74,7 @@ defineExpose({ focus })
   gap: 1.2rem;
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(2.65rem, 12vw, 3.45rem);
+  font-size: clamp(2.65rem, 12cqw, 3.45rem);
   line-height: 1.05;
   color: var(--color-maroon);
 }
@@ -102,7 +102,7 @@ defineExpose({ focus })
   margin: 2rem 0 0;
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: clamp(1.05rem, 4.4vw, 1.3rem);
+  font-size: clamp(1.05rem, 4.4cqw, 1.3rem);
   letter-spacing: 0.08em;
   color: var(--color-ink);
 }

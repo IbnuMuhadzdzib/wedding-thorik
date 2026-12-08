@@ -11,7 +11,8 @@
     "check:assets": "node scripts/check-assets.mjs",
     "check:data": "node scripts/check-data.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
-    "verify:nickname": "node scripts/verify-nickname.mjs"
+    "verify:nickname": "node scripts/verify-nickname.mjs",
+    "verify:phase10": "node scripts/verify-phase10.mjs"
   },
   "dependencies": {
     "google-auth-library": "^11.4.0",

@@ -6,18 +6,23 @@
  */
 import type { DecorItem } from '../config/openSequence'
 
-defineProps<{
-  item: DecorItem
-  selected?: boolean
-}>()
+withDefaults(
+  defineProps<{
+    item: DecorItem
+    selected?: boolean
+    /** When false, the layer is purely static (no data-seq/data-layer-id for GSAP selectors). */
+    animated?: boolean
+  }>(),
+  { selected: false, animated: true },
+)
 </script>
 
 <template>
   <div
     class="decor"
     :class="{ 'is-dev-selected': selected }"
-    :data-seq="item.seqId"
-    :data-layer-id="item.id"
+    :data-seq="animated ? item.seqId : undefined"
+    :data-layer-id="animated ? item.id : undefined"
     :style="{ ...item.style, zIndex: String(item.zIndex), transformOrigin: item.transformOrigin }"
   >
     <img

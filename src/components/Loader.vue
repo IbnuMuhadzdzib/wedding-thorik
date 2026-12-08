@@ -1,9 +1,16 @@
 <script setup lang="ts">
 // Minimal branded loader. No white flash: the surface keeps the maroon ground.
+withDefaults(defineProps<{ contained?: boolean }>(), { contained: false })
 </script>
 
 <template>
-  <div class="loader" role="status" aria-live="polite" aria-label="Memuat undangan">
+  <div
+    class="loader"
+    :class="{ 'loader--contained': contained }"
+    role="status"
+    aria-live="polite"
+    aria-label="Memuat undangan"
+  >
     <div class="loader__mark" aria-hidden="true"></div>
     <p class="loader__text">Memuat undangan&hellip;</p>
     <span class="loader__bar" aria-hidden="true"></span>
@@ -22,6 +29,14 @@
   gap: 1rem;
   background-color: var(--color-maroon);
   color: var(--color-on-dark);
+}
+
+.loader--contained {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100dvh;
 }
 
 .loader__mark {

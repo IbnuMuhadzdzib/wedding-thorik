@@ -91,21 +91,43 @@ export function useButterflies() {
   let arrival: gsap.core.Timeline | null = null
   let initialized = false
   let desiredActive = false
+  let desiredSettled = false
   let destroyed = false
   let listenerAttached = false
   let tickerAttached = false
   let count = 0
   let resizeTimer: number | null = null
+  let measured = { width: 0, height: 0 }
 
   function effectiveCount(): number {
     const cfg = butterflyConfig
     if (cfg.reducedMotionMode === 'none' && prefersReducedMotion()) return 0
+    // Count follows the breakpoint (6 mobile / 10 desktop); geometry follows the
+    // container so the desktop panel/rail fields are sized for their own box.
     return window.innerWidth >= cfg.desktopMinWidth ? cfg.desktopCount : cfg.mobileCount
+  }
+
+  function measureContainer(): void {
+    measured = {
+      width: containerRef.value?.clientWidth || window.innerWidth,
+      height: containerRef.value?.clientHeight || window.innerHeight,
+    }
+  }
+
+  /**
+   * Cached container box. Reading `clientWidth`/`clientHeight` every frame forces a
+   * synchronous layout, so the size is measured once per build/resize instead.
+   */
+  function containerSize(): { width: number; height: number } {
+    if (measured.width === 0 || measured.height === 0) measureContainer()
+    return measured
   }
 
   function buildItems(): void {
     const cfg = butterflyConfig
     const n = effectiveCount()
+    measureContainer()
+    const { width: containerWidth, height: containerHeight } = measured
     const list: ButterflyItem[] = []
 
     for (let i = 0; i < n; i++) {
@@ -113,7 +135,7 @@ export function useButterflies() {
       const homeXPercent = rand(18, 82)
       const homeYPercent = rand(16, 72)
       const fromLeft = i % 2 === 0
-      const edgeOffset = window.innerWidth * 0.58 + size
+      const edgeOffset = containerWidth * 0.58 + size
 
       list.push({
         id: i,
@@ -124,7 +146,7 @@ export function useButterflies() {
         homeXPercent,
         homeYPercent,
         fromX: fromLeft ? -edgeOffset : edgeOffset,
-        fromY: rand(-70, 90),
+        fromY: rand(-containerHeight * 0.1, containerHeight * 0.12),
         speed: rand(cfg.minSpeed, cfg.maxSpeed),
         phaseX: rand(0, Math.PI * 2),
         phaseY: rand(0, Math.PI * 2),
@@ -155,8 +177,9 @@ export function useButterflies() {
   }
 
   function noiseOffsetPx(item: ButterflyItem, t: number): { x: number; y: number } {
-    const rx = (window.innerWidth * butterflyConfig.roamXPercent) / 100
-    const ry = (window.innerHeight * butterflyConfig.roamYPercent) / 100
+    const { width, height } = containerSize()
+    const rx = (width * butterflyConfig.roamXPercent) / 100
+    const ry = (height * butterflyConfig.roamYPercent) / 100
     const u = t * item.speed
     return {
       x: smoothNoise(u, item.phaseX) * rx,
@@ -284,7 +307,10 @@ export function useButterflies() {
     if (initialized || destroyed) return
     buildItems()
     await attachAndSetup()
-    if (desiredActive) start()
+    if (desiredActive) {
+      if (desiredSettled) settle()
+      else start()
+    }
   }
 
   /** Returns the staggered arrival timeline for the master sequence (`butterfliesAtS`). */
@@ -298,8 +324,28 @@ export function useButterflies() {
     paused.value = false
   }
 
+  /**
+   * Ambient mode: shows the field immediately at its settled flight position
+   * (no off-screen fly-in). Used by the static desktop decorative panel.
+   */
+  function settle(): void {
+    if (destroyed) return
+    desiredActive = true
+    desiredSettled = true
+    paused.value = false
+    for (let i = 0; i < items.value.length; i++) {
+      const item = items.value[i]
+      const node = nodes[i]
+      if (!item) continue
+      item.entry = 1
+      if (node) renderButterfly(item, node, 0)
+    }
+    attachTicker()
+  }
+
   function start(): void {
     if (destroyed) return
+    desiredSettled = false
     arm()
     if (document.hidden || !items.value.length) return
     arrival?.play()
@@ -327,12 +373,17 @@ export function useButterflies() {
     resizeTimer = window.setTimeout(() => {
       resizeTimer = null
       if (destroyed) return
+      measureContainer()
       if (effectiveCount() === count) return
       const wasActive = desiredActive
+      const wasSettled = desiredSettled
       killTimelines()
       buildItems()
       void attachAndSetup().then(() => {
-        if (wasActive) start()
+        if (wasActive) {
+          if (wasSettled) settle()
+          else start()
+        }
       })
     }, RESIZE_DEBOUNCE_MS)
   }
@@ -372,5 +423,5 @@ export function useButterflies() {
 
   onBeforeUnmount(destroy)
 
-  return { items, containerRef, paused, init, flyIn, arm, start, stop, destroy }
+  return { items, containerRef, paused, init, flyIn, arm, settle, start, stop, destroy }
 }

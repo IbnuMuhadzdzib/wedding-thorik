@@ -14,8 +14,10 @@ withDefaults(
   defineProps<{
     /** Renders the opening curtain layers while the cover/sequence is active. */
     showCurtain?: boolean
+    /** When false, no data-seq/data-layer-id attributes are emitted (static decorative copy). */
+    animated?: boolean
   }>(),
-  { showCurtain: false },
+  { showCurtain: false, animated: true },
 )
 
 const devItems = ref<DecorItem[] | null>(null)
@@ -98,14 +100,14 @@ function handlePointerUp(): void {
   >
     <div class="scene__rig">
       <!-- Sky camera layer (shallow parallax depth during zoom-out). -->
-      <div class="scene__sky-rig" data-seq="sky-cam">
+      <div class="scene__sky-rig" :data-seq="animated ? 'sky-cam' : undefined">
         <div class="scene__sky"></div>
         <!-- Two slow-drifting cloud layers (transform-only, different speeds). -->
         <div class="scene__cloud scene__cloud--far"></div>
         <div class="scene__cloud scene__cloud--near"></div>
         <!-- Static fine paper weave texture (no animation). -->
         <div class="scene__paper"></div>
-        <svg class="scene__batik" data-seq="batik" viewBox="0 0 400 240" preserveAspectRatio="xMidYMin slice">
+        <svg class="scene__batik" :data-seq="animated ? 'batik' : undefined" viewBox="0 0 400 240" preserveAspectRatio="xMidYMin slice">
           <defs>
             <pattern id="kawung-placeholder" width="44" height="44" patternUnits="userSpaceOnUse">
               <g fill="none" stroke="#8a765c" stroke-width="1.1" opacity="0.55">
@@ -131,6 +133,7 @@ function handlePointerUp(): void {
         v-for="item in sceneItems"
         :key="item.id"
         :item="item"
+        :animated="animated"
         :selected="devEditMode && item.id === devSelectedId"
       >
         <!-- Soft pulsing warm interior lamp glow overlaid on the joglo facade (opacity-only). -->
@@ -146,7 +149,7 @@ function handlePointerUp(): void {
 
 <style scoped>
 .scene {
-  position: fixed;
+  position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;

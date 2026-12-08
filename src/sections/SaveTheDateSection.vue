@@ -64,7 +64,7 @@ const eventFilter = inject(EVENT_FILTER_KEY, 'both')
   margin: 0;
   font-family: var(--font-accent);
   font-weight: 400;
-  font-size: clamp(1.8rem, 7.5vw, 2.2rem);
+  font-size: clamp(1.8rem, 7.5cqw, 2.2rem);
   letter-spacing: 0.08em;
   color: var(--color-on-dark);
 }

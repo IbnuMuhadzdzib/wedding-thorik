@@ -202,7 +202,7 @@ const timeRange = computed(() => formatScheduleTimeID(props.schedule))
   margin: 0;
   font-family: var(--font-script);
   font-weight: 400;
-  font-size: clamp(2.3rem, 9.5vw, 2.75rem);
+  font-size: clamp(2.3rem, 9.5cqw, 2.75rem);
   line-height: 1.15;
   color: var(--color-maroon);
 }
