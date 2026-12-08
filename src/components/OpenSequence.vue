@@ -62,6 +62,32 @@ function finish(): void {
   emit('complete')
 }
 
+function ensureTimeline(): void {
+  if (master.value) return
+  if (reduced.value) {
+    master.value = buildReducedTimeline({ onReveal: () => emit('reveal'), onComplete: finish })
+    return
+  }
+  master.value = buildOpenTimeline({
+    config,
+    butterflies: props.butterflies,
+    onReveal: () => emit('reveal'),
+    onComplete: finish,
+  })
+  master.value.call(() => {
+    skipVisible.value = true
+  }, undefined, config.skip.showAtS)
+
+  if (isDev) {
+    const tl = master.value
+    devDuration.value = tl.duration()
+    tl.eventCallback('onUpdate', () => {
+      devTime.value = +tl.time().toFixed(2)
+    })
+    ;(window as unknown as { __master?: unknown }).__master = tl
+  }
+}
+
 function handleStart(): void {
   if (started.value) return
   started.value = true
@@ -71,31 +97,9 @@ function handleStart(): void {
   props.onOpen?.()
   props.armButterflies?.()
 
-  if (reduced.value) {
-    master.value = buildReducedTimeline({ onReveal: () => emit('reveal'), onComplete: finish })
-  } else {
-    master.value = buildOpenTimeline({
-      config,
-      butterflies: props.butterflies,
-      onReveal: () => emit('reveal'),
-      onComplete: finish,
-    })
-    master.value.call(() => {
-      skipVisible.value = true
-    }, undefined, config.skip.showAtS)
-
-    if (isDev) {
-      const tl = master.value
-      devDuration.value = tl.duration()
-      tl.eventCallback('onUpdate', () => {
-        devTime.value = +tl.time().toFixed(2)
-      })
-      ;(window as unknown as { __master?: unknown }).__master = tl
-    }
-  }
-
+  ensureTimeline()
   emit('start')
-  master.value.play(0)
+  master.value?.play(0)
 }
 
 function handleSkip(): void {
@@ -130,8 +134,16 @@ function onDevRate(r: number): void {
   master.value?.timeScale(r)
 }
 
+let prebuildTimer: number | null = null
+
 onMounted(() => {
   reduced.value = prefersReducedMotion()
+  // Pre-build the paused master timeline behind the opaque cover so clicking
+  // "Buka Undangan" starts playback immediately with zero long-task spike.
+  prebuildTimer = window.setTimeout(() => {
+    prebuildTimer = null
+    if (!started.value) ensureTimeline()
+  }, 60)
   onVisibilityChange = () => {
     const tl = master.value
     if (!tl) return
@@ -145,6 +157,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (prebuildTimer !== null) window.clearTimeout(prebuildTimer)
   if (onVisibilityChange) document.removeEventListener('visibilitychange', onVisibilityChange)
   stopIdleSway?.()
   stopIdleSway = null
