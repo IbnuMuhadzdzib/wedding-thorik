@@ -238,6 +238,7 @@ export function createApiCommentsAdapter(): CommentsAdapter {
       try {
         response = await fetch(`/api/comments?${qs.toString()}`, {
           method: 'GET',
+          cache: 'no-store',
           headers: { Accept: 'application/json' },
         })
       } catch {

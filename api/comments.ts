@@ -232,7 +232,15 @@ async function appendSheetRow(config: ResolvedConfig, row: string[]): Promise<vo
     throw new Error(`Sheets append failed with status ${response.status}`)
   }
 
-  rowsCache = null
+  if (rowsCache && rowsCache.key === `${config.sheetId}:${config.tab}`) {
+    rowsCache = {
+      key: rowsCache.key,
+      rows: [...rowsCache.rows, row],
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    }
+  } else {
+    rowsCache = null
+  }
 }
 
 function parseRowsToComments(rows: string[][]): ApiCommentItem[] {
@@ -464,7 +472,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       const start = (page - 1) * pageSize
       const items = allComments.slice(start, start + pageSize)
 
-      res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=60')
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=60')
       res.status(200).json({
         items,
         total,
