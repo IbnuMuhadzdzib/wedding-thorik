@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import {
   buildGuestCsv,
@@ -22,6 +22,8 @@ import {
 const STORAGE_DOMAIN_KEY = 'wedding_gen_domain'
 const STORAGE_TEMPLATE_KEY = 'wedding_gen_template'
 const STORAGE_SENT_KEY = 'wedding_gen_sent'
+const STORAGE_RECENT_KEY = 'wedding_gen_recent_guests'
+const MAX_RECENT_GUESTS = 10
 
 const defaultDomain = invitation.siteUrl.trim() || window.location.origin
 const defaultTemplate = invitation.whatsappTemplate.join('\n')
@@ -61,14 +63,41 @@ function writeSentMap(map: Record<string, boolean>): void {
   }
 }
 
+function readRecentGuests(): string[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_RECENT_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      .slice(0, MAX_RECENT_GUESTS)
+  } catch {
+    return []
+  }
+}
+
+function writeRecentGuests(list: string[]): void {
+  try {
+    window.localStorage.setItem(STORAGE_RECENT_KEY, JSON.stringify(list.slice(0, MAX_RECENT_GUESTS)))
+  } catch {
+    // Ignore storage quota/privacy errors.
+  }
+}
+
 const domainInput = ref(readStorage(STORAGE_DOMAIN_KEY) ?? defaultDomain)
 const eventFilter = ref<EventFilter>('both')
 const templateText = ref(readStorage(STORAGE_TEMPLATE_KEY) ?? defaultTemplate)
 const activeTab = ref<'single' | 'bulk'>('single')
+const settingsOpen = ref(false)
 
 // Single-guest state
+const singleNameInputRef = ref<HTMLInputElement | null>(null)
 const singleRawName = ref('')
 const singleRawPhone = ref('')
+const recentGuests = ref<string[]>(readRecentGuests())
+const showNextGuestBtn = ref(false)
+const bubbleExpanded = ref(false)
 const copyFeedback = ref<'message' | 'link' | null>(null)
 let copyTimer: number | null = null
 
@@ -87,12 +116,38 @@ const effectiveOrigin = computed(() =>
   domainCheck.value.valid ? domainCheck.value.origin : defaultDomain,
 )
 
+const eventFilterLabel = computed(() => {
+  if (eventFilter.value === 'akad') return 'Akad'
+  if (eventFilter.value === 'resepsi') return 'Resepsi'
+  return 'Keduanya'
+})
+
+const domainSummaryHost = computed(() => {
+  try {
+    return new URL(effectiveOrigin.value).host
+  } catch {
+    return domainInput.value.trim() || 'Domain belum valid'
+  }
+})
+
+const settingsSummary = computed(() => `${domainSummaryHost.value} · ${eventFilterLabel.value}`)
+
 const singleSanitized = computed(() => sanitizeGuestName(singleRawName.value))
 const singlePhone = computed(() => normalizeWhatsAppPhone(singleRawPhone.value))
 
 const singleLink = computed(() =>
   buildInviteUrl(effectiveOrigin.value, singleSanitized.value.name, eventFilter.value),
 )
+
+function truncateMiddle(text: string, maxLen = 46): string {
+  const chars = Array.from(text)
+  if (chars.length <= maxLen) return text
+  const head = Math.ceil((maxLen - 1) * 0.52)
+  const tail = Math.floor((maxLen - 1) * 0.48)
+  return `${chars.slice(0, head).join('')}…${chars.slice(chars.length - tail).join('')}`
+}
+
+const singleLinkDisplay = computed(() => truncateMiddle(singleLink.value, 48))
 
 const singleMessage = computed(() =>
   renderWhatsAppMessage(templateText.value, {
@@ -104,9 +159,52 @@ const singleMessage = computed(() =>
 
 const singleMessageLength = computed(() => Array.from(singleMessage.value).length)
 
-const singleCanOpenWa = computed(
-  () => domainCheck.value.valid && (singlePhone.value.empty || singlePhone.value.valid),
-)
+interface MessageSegment {
+  text: string
+  bold: boolean
+}
+
+/**
+ * Splits WhatsApp message text into lines of plain / *bold* segments
+ * so it can be rendered safely with {{ }} without v-html.
+ */
+function parseWhatsAppLines(text: string): MessageSegment[][] {
+  return text.split('\n').map((line) => {
+    const segments: MessageSegment[] = []
+    const regex = /\*([^*\n]+)\*/g
+    let lastIndex = 0
+    let match: RegExpExecArray | null
+
+    while ((match = regex.exec(line)) !== null) {
+      if (match.index > lastIndex) {
+        segments.push({ text: line.slice(lastIndex, match.index), bold: false })
+      }
+      segments.push({ text: match[1] ?? '', bold: true })
+      lastIndex = regex.lastIndex
+    }
+
+    if (lastIndex < line.length) {
+      segments.push({ text: line.slice(lastIndex), bold: false })
+    }
+    if (segments.length === 0) {
+      segments.push({ text: '', bold: false })
+    }
+    return segments
+  })
+}
+
+const singleMessageLines = computed(() => parseWhatsAppLines(singleMessage.value))
+
+const singleDisabledReason = computed(() => {
+  if (!domainCheck.value.valid) return domainCheck.value.error ?? 'Domain undangan tidak valid.'
+  if (!singleSanitized.value.name) return 'Isi nama tamu terlebih dahulu.'
+  if (!singlePhone.value.empty && !singlePhone.value.valid) {
+    return singlePhone.value.error ?? 'Format nomor WhatsApp tidak valid.'
+  }
+  return ''
+})
+
+const singleActionsReady = computed(() => singleDisabledReason.value === '')
 
 const singleWaUrl = computed(() =>
   buildWhatsAppUrl(
@@ -114,6 +212,37 @@ const singleWaUrl = computed(() =>
     singlePhone.value.valid && !singlePhone.value.empty ? singlePhone.value.normalized : undefined,
   ),
 )
+
+function rememberRecentGuest(name: string): void {
+  const clean = name.trim()
+  if (!clean) return
+  const filtered = recentGuests.value.filter(
+    (item) => item.toLocaleLowerCase('id-ID') !== clean.toLocaleLowerCase('id-ID'),
+  )
+  const next = [clean, ...filtered].slice(0, MAX_RECENT_GUESTS)
+  recentGuests.value = next
+  writeRecentGuests(next)
+}
+
+function handleOpenWhatsApp(): void {
+  if (!singleActionsReady.value) return
+  rememberRecentGuest(singleSanitized.value.name)
+  showNextGuestBtn.value = true
+}
+
+async function handleNextGuest(): Promise<void> {
+  singleRawName.value = ''
+  singleRawPhone.value = ''
+  showNextGuestBtn.value = false
+  await nextTick()
+  singleNameInputRef.value?.focus()
+}
+
+function selectRecentGuest(name: string): void {
+  singleRawName.value = name
+  showNextGuestBtn.value = false
+  singleNameInputRef.value?.focus()
+}
 
 interface BulkRow {
   rowKey: string
@@ -189,9 +318,11 @@ function resetTemplate(): void {
 }
 
 async function copySingle(kind: 'message' | 'link'): Promise<void> {
+  if (!singleActionsReady.value) return
   const text = kind === 'message' ? singleMessage.value : singleLink.value
   const ok = await copyToClipboard(text)
   if (!ok) return
+  rememberRecentGuest(singleSanitized.value.name)
   copyFeedback.value = kind
   if (copyTimer !== null) window.clearTimeout(copyTimer)
   copyTimer = window.setTimeout(() => {
@@ -281,72 +412,7 @@ onBeforeUnmount(() => {
       </p>
     </header>
 
-    <section class="gen-card" aria-labelledby="gen-settings-heading">
-      <h2 id="gen-settings-heading" class="gen-card__title">Pengaturan Tautan &amp; Pesan</h2>
-
-      <div class="gen-field">
-        <div class="gen-field__row">
-          <label class="gen-label" for="gen-domain">Domain undangan</label>
-          <button type="button" class="gen-link-btn" @click="resetDomain">Reset default</button>
-        </div>
-        <input
-          id="gen-domain"
-          v-model="domainInput"
-          class="gen-input"
-          type="url"
-          inputmode="url"
-          placeholder="https://undangan.contoh.id"
-          autocomplete="url"
-        />
-        <p v-if="!domainCheck.valid" class="gen-alert gen-alert--error" role="alert">
-          {{ domainCheck.error }}
-        </p>
-        <p v-else-if="domainCheck.isLocalWarning" class="gen-alert gen-alert--warn" role="status">
-          Peringatan: domain mengarah ke alamat lokal/privat ({{ domainCheck.origin }}). Ganti ke
-          domain publik sebelum membagikan link ke tamu.
-        </p>
-      </div>
-
-      <fieldset class="gen-field gen-fieldset">
-        <legend class="gen-label">Jenis undangan</legend>
-        <div class="gen-seg" role="radiogroup" aria-label="Jenis undangan">
-          <label class="gen-seg__item" :class="{ 'is-active': eventFilter === 'both' }">
-            <input v-model="eventFilter" type="radio" name="eventFilter" value="both" />
-            <span>Keduanya</span>
-          </label>
-          <label class="gen-seg__item" :class="{ 'is-active': eventFilter === 'akad' }">
-            <input v-model="eventFilter" type="radio" name="eventFilter" value="akad" />
-            <span>Akad saja</span>
-          </label>
-          <label class="gen-seg__item" :class="{ 'is-active': eventFilter === 'resepsi' }">
-            <input v-model="eventFilter" type="radio" name="eventFilter" value="resepsi" />
-            <span>Resepsi saja</span>
-          </label>
-        </div>
-      </fieldset>
-
-      <div class="gen-field">
-        <div class="gen-field__row">
-          <label class="gen-label" for="gen-template">Template pesan WhatsApp</label>
-          <button type="button" class="gen-link-btn" @click="resetTemplate">
-            Reset ke default
-          </button>
-        </div>
-        <textarea
-          id="gen-template"
-          v-model="templateText"
-          class="gen-textarea"
-          rows="8"
-        ></textarea>
-        <p class="gen-hint">
-          Placeholder tersedia: <code>&#123;&#123;nama&#125;&#125;</code>,
-          <code>&#123;&#123;mempelai&#125;&#125;</code>,
-          <code>&#123;&#123;acara&#125;&#125;</code>,
-          <code>&#123;&#123;link&#125;&#125;</code>.
-        </p>
-      </div>
-    </section>
-
+    <!-- Mode Tabs at top -->
     <div class="gen-tabs" role="tablist" aria-label="Mode pembuatan link">
       <button
         type="button"
@@ -371,93 +437,182 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Single Guest Mode -->
-    <section
-      v-if="activeTab === 'single'"
-      class="gen-card"
-      aria-labelledby="gen-single-heading"
-    >
-      <h2 id="gen-single-heading" class="gen-card__title">Buat Link untuk Satu Tamu</h2>
+    <div v-if="activeTab === 'single'" class="gen-workspace">
+      <div class="gen-workspace__main">
+        <section class="gen-card" aria-labelledby="gen-single-heading">
+          <h2 id="gen-single-heading" class="gen-card__title">Data Tamu</h2>
 
-      <div class="gen-grid-2">
-        <div class="gen-field">
-          <label class="gen-label" for="gen-single-name">Nama tamu</label>
-          <input
-            id="gen-single-name"
-            v-model="singleRawName"
-            class="gen-input"
-            type="text"
-            placeholder="Contoh: Keluarga Besar Bpk. Ahmad"
-          />
-          <p v-if="singleSanitized.truncated" class="gen-alert gen-alert--warn" role="status">
-            Nama melebihi {{ MAX_GUEST_LENGTH }} karakter dan dipotong menjadi "{{
-              singleSanitized.name
-            }}".
-          </p>
-        </div>
+          <div class="gen-field">
+            <label class="gen-label" for="gen-single-name">Nama tamu</label>
+            <input
+              id="gen-single-name"
+              ref="singleNameInputRef"
+              v-model="singleRawName"
+              class="gen-input"
+              type="text"
+              placeholder="Contoh: Keluarga Besar Bpk. Ahmad"
+            />
+            <p v-if="singleSanitized.truncated" class="gen-alert gen-alert--warn" role="status">
+              Nama melebihi {{ MAX_GUEST_LENGTH }} karakter dan dipotong menjadi "{{
+                singleSanitized.name
+              }}".
+            </p>
+          </div>
 
-        <div class="gen-field">
-          <label class="gen-label" for="gen-single-phone">Nomor WhatsApp (opsional)</label>
-          <input
-            id="gen-single-phone"
-            v-model="singleRawPhone"
-            class="gen-input"
-            type="tel"
-            inputmode="tel"
-            placeholder="Contoh: 0813-xxxx-xxxx atau +62 813..."
-          />
-          <p v-if="!singlePhone.empty && !singlePhone.valid" class="gen-alert gen-alert--error" role="alert">
-            {{ singlePhone.error }}
-          </p>
-          <p v-else-if="!singlePhone.empty && singlePhone.valid" class="gen-hint">
-            Nomor ternormalisasi: <strong>{{ singlePhone.normalized }}</strong>
-          </p>
-        </div>
+          <div v-if="recentGuests.length > 0" class="gen-recent" aria-label="Tamu terakhir">
+            <span class="gen-recent__label">Terakhir:</span>
+            <div class="gen-recent__chips">
+              <button
+                v-for="guest in recentGuests"
+                :key="guest"
+                type="button"
+                class="gen-chip"
+                @click="selectRecentGuest(guest)"
+              >
+                {{ guest }}
+              </button>
+            </div>
+          </div>
+
+          <div class="gen-field">
+            <label class="gen-label" for="gen-single-phone">Nomor WhatsApp (opsional)</label>
+            <input
+              id="gen-single-phone"
+              v-model="singleRawPhone"
+              class="gen-input"
+              type="tel"
+              inputmode="tel"
+              placeholder="Contoh: 0813-xxxx-xxxx atau +62 813..."
+            />
+            <p v-if="!singlePhone.empty && !singlePhone.valid" class="gen-alert gen-alert--error" role="alert">
+              {{ singlePhone.error }}
+            </p>
+            <p v-else-if="!singlePhone.empty && singlePhone.valid" class="gen-hint">
+              Nomor ternormalisasi: <strong>{{ singlePhone.normalized }}</strong>
+            </p>
+          </div>
+
+          <div class="gen-field">
+            <span class="gen-label">Tautan undangan</span>
+            <div class="gen-link-box">
+              <span class="gen-link-box__url" :title="singleLink">{{ singleLinkDisplay }}</span>
+              <button
+                type="button"
+                class="gen-link-box__copy"
+                :disabled="!singleActionsReady"
+                @click="copySingle('link')"
+              >
+                {{ copyFeedback === 'link' ? 'Tersalin' : 'Salin' }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Desktop / tablet inline action bar (hidden on mobile sticky bar) -->
+          <div class="gen-actions-panel">
+            <p v-if="singleDisabledReason" class="gen-disabled-reason" role="status">
+              {{ singleDisabledReason }}
+            </p>
+
+            <a
+              v-if="singleActionsReady"
+              class="gen-btn gen-btn--wa gen-btn--full"
+              :href="singleWaUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              @click="handleOpenWhatsApp"
+            >
+              Buka WhatsApp
+            </a>
+            <button v-else type="button" class="gen-btn gen-btn--wa gen-btn--full" disabled>
+              Buka WhatsApp
+            </button>
+
+            <div class="gen-actions-row">
+              <button
+                type="button"
+                class="gen-btn gen-btn--primary"
+                :disabled="!singleActionsReady"
+                @click="copySingle('message')"
+              >
+                {{ copyFeedback === 'message' ? 'Tersalin' : 'Salin Pesan' }}
+              </button>
+              <button
+                type="button"
+                class="gen-btn gen-btn--secondary"
+                :disabled="!singleActionsReady"
+                @click="copySingle('link')"
+              >
+                {{ copyFeedback === 'link' ? 'Tersalin' : 'Salin Link' }}
+              </button>
+            </div>
+
+            <button
+              v-if="showNextGuestBtn"
+              type="button"
+              class="gen-btn gen-btn--ghost gen-btn--full"
+              @click="handleNextGuest"
+            >
+              Tamu berikutnya
+            </button>
+
+            <p class="gen-sr-live" role="status" aria-live="polite">
+              {{
+                copyFeedback === 'message'
+                  ? 'Pesan tersalin ke clipboard.'
+                  : copyFeedback === 'link'
+                    ? 'Link tersalin ke clipboard.'
+                    : ''
+              }}
+            </p>
+          </div>
+        </section>
       </div>
 
-      <div class="gen-field">
-        <span class="gen-label">Tautan undangan</span>
-        <div class="gen-link-preview">{{ singleLink }}</div>
-      </div>
+      <!-- Right Column (Desktop sticky): WhatsApp Bubble Preview -->
+      <aside class="gen-workspace__preview" aria-labelledby="gen-preview-heading">
+        <section class="gen-card gen-preview-card">
+          <div class="gen-field__row">
+            <h2 id="gen-preview-heading" class="gen-card__title gen-card__title--compact">
+              Pratinjau Pesan
+            </h2>
+            <span class="gen-char-count">{{ singleMessageLength }} karakter</span>
+          </div>
 
-      <div class="gen-field">
-        <div class="gen-field__row">
-          <span class="gen-label">Pratinjau pesan WhatsApp</span>
-          <span class="gen-char-count">{{ singleMessageLength }} karakter</span>
-        </div>
-        <pre class="gen-msg-preview">{{ singleMessage }}</pre>
-      </div>
+          <div class="gen-wa-surface">
+            <div v-if="!singleSanitized.name" class="gen-wa-placeholder">
+              Isi nama tamu untuk melihat pesan
+            </div>
 
-      <div class="gen-actions">
-        <button
-          type="button"
-          class="gen-btn gen-btn--primary"
-          :disabled="!domainCheck.valid"
-          @click="copySingle('message')"
-        >
-          {{ copyFeedback === 'message' ? 'Pesan tersalin!' : 'Salin Pesan' }}
-        </button>
-        <button
-          type="button"
-          class="gen-btn gen-btn--secondary"
-          :disabled="!domainCheck.valid"
-          @click="copySingle('link')"
-        >
-          {{ copyFeedback === 'link' ? 'Link tersalin!' : 'Salin Link' }}
-        </button>
-        <a
-          v-if="singleCanOpenWa"
-          class="gen-btn gen-btn--wa"
-          :href="singleWaUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Buka WhatsApp
-        </a>
-        <button v-else type="button" class="gen-btn gen-btn--wa" disabled>
-          Buka WhatsApp
-        </button>
-      </div>
-    </section>
+            <div
+              v-else
+              class="gen-wa-bubble"
+              :class="{ 'is-collapsed': !bubbleExpanded }"
+            >
+              <p
+                v-for="(line, li) in singleMessageLines"
+                :key="li"
+                class="gen-wa-line"
+              >
+                <template v-for="(seg, si) in line" :key="si">
+                  <strong v-if="seg.bold">{{ seg.text }}</strong>
+                  <template v-else>{{ seg.text }}</template>
+                </template>
+                <br v-if="line.length === 1 && line[0]?.text === ''" />
+              </p>
+            </div>
+
+            <button
+              v-if="singleSanitized.name && singleMessageLength > 260"
+              type="button"
+              class="gen-expand-btn"
+              @click="bubbleExpanded = !bubbleExpanded"
+            >
+              {{ bubbleExpanded ? 'Lihat ringkas' : 'Lihat selengkapnya' }}
+            </button>
+          </div>
+        </section>
+      </aside>
+    </div>
 
     <!-- Bulk Mode -->
     <section v-else class="gen-card" aria-labelledby="gen-bulk-heading">
@@ -471,7 +626,7 @@ onBeforeUnmount(() => {
           id="gen-bulk-input"
           v-model="bulkRawText"
           class="gen-textarea"
-          rows="7"
+          rows="6"
           placeholder="Bapak H. Ahmad &amp; Ibu | 081312345678&#10;Keluarga Besar Ibu Siti&#10;Dr. Budi Santoso | +62 812-3456-7890"
         ></textarea>
       </div>
@@ -513,162 +668,396 @@ onBeforeUnmount(() => {
         Masukkan minimal satu baris nama tamu di atas untuk melihat daftar tautan.
       </p>
 
-      <div v-else class="gen-table-wrap">
-        <table class="gen-table">
-          <thead>
-            <tr>
-              <th>Terkirim</th>
-              <th>Tamu</th>
-              <th>Tautan</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="row in bulkRows"
-              :key="row.rowKey"
-              :class="{ 'is-sent': Boolean(sentMap[row.sentKey]), 'is-dup': row.isDuplicate }"
-            >
-              <td data-label="Terkirim">
-                <label class="gen-check">
+      <template v-else>
+        <!-- Mobile card list (< 900px) -->
+        <ul class="gen-bulk-cards" aria-label="Daftar kartu tamu">
+          <li
+            v-for="row in bulkRows"
+            :key="row.rowKey"
+            class="gen-bulk-card"
+            :class="{ 'is-sent': sentMap[row.sentKey] }"
+          >
+            <div class="gen-bulk-card__top">
+              <div class="gen-bulk-card__info">
+                <span class="gen-bulk-card__name">{{ row.name }}</span>
+                <span v-if="!row.phone.empty && row.phone.valid" class="gen-bulk-card__phone">
+                  {{ row.phone.normalized }}
+                </span>
+                <span v-else-if="!row.phone.empty && !row.phone.valid" class="gen-cell-error">
+                  Nomor tidak valid
+                </span>
+              </div>
+              <label class="gen-sent-toggle">
+                <input
+                  type="checkbox"
+                  :checked="Boolean(sentMap[row.sentKey])"
+                  @change="toggleSent(row.sentKey, ($event.target as HTMLInputElement).checked)"
+                />
+                <span>{{ sentMap[row.sentKey] ? 'Terkirim' : 'Tandai' }}</span>
+              </label>
+            </div>
+
+            <div class="gen-bulk-card__actions">
+              <a
+                v-if="row.canOpenWa"
+                class="gen-btn gen-btn--wa gen-btn--sm"
+                :href="row.waUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                @click="toggleSent(row.sentKey, true)"
+              >
+                Buka WhatsApp
+              </a>
+              <button v-else type="button" class="gen-btn gen-btn--wa gen-btn--sm" disabled>
+                Buka WhatsApp
+              </button>
+              <button
+                type="button"
+                class="gen-btn gen-btn--secondary gen-btn--sm"
+                :disabled="!domainCheck.valid"
+                @click="copyBulkItem(`${row.rowKey}-link`, row.link)"
+              >
+                {{ bulkCopiedKey === `${row.rowKey}-link` ? 'Tersalin' : 'Salin Link' }}
+              </button>
+              <button
+                type="button"
+                class="gen-btn gen-btn--ghost gen-btn--sm"
+                :disabled="!domainCheck.valid"
+                @click="copyBulkItem(`${row.rowKey}-msg`, row.message)"
+              >
+                {{ bulkCopiedKey === `${row.rowKey}-msg` ? 'Tersalin' : 'Salin Pesan' }}
+              </button>
+            </div>
+          </li>
+        </ul>
+
+        <!-- Desktop table (>= 900px) -->
+        <div class="gen-table-wrap">
+          <table class="gen-table">
+            <thead>
+              <tr>
+                <th>Terkirim</th>
+                <th>Nama Tamu</th>
+                <th>WhatsApp</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="row in bulkRows"
+                :key="row.rowKey"
+                :class="{ 'is-sent': sentMap[row.sentKey] }"
+              >
+                <td>
                   <input
                     type="checkbox"
                     :checked="Boolean(sentMap[row.sentKey])"
-                    :aria-label="`Tandai sudah dikirim untuk ${row.name}`"
+                    :aria-label="`Tandai ${row.name} sudah terkirim`"
                     @change="toggleSent(row.sentKey, ($event.target as HTMLInputElement).checked)"
                   />
-                  <span>Sudah</span>
-                </label>
-              </td>
-              <td data-label="Tamu">
-                <div class="gen-row-name">{{ row.name }}</div>
-                <div class="gen-row-meta">
-                  <span v-if="!row.phone.empty && row.phone.valid" class="gen-badge gen-badge--ok">
-                    WA: {{ row.phone.normalized }}
-                  </span>
-                  <span v-else-if="!row.phone.empty && !row.phone.valid" class="gen-badge gen-badge--err">
-                    Nomor tidak valid
-                  </span>
-                  <span v-if="row.isDuplicate" class="gen-badge gen-badge--warn">Nama kembar</span>
-                  <span v-if="row.truncated" class="gen-badge gen-badge--warn">Dipotong 80</span>
-                </div>
-              </td>
-              <td data-label="Tautan">
-                <span class="gen-row-link">{{ row.link }}</span>
-              </td>
-              <td data-label="Aksi">
-                <div class="gen-row-actions">
-                  <button
-                    type="button"
-                    class="gen-btn gen-btn--sm gen-btn--secondary"
-                    :disabled="!domainCheck.valid"
-                    @click="copyBulkItem(`${row.rowKey}-msg`, row.message)"
-                  >
-                    {{ bulkCopiedKey === `${row.rowKey}-msg` ? 'Tersalin!' : 'Salin Pesan' }}
-                  </button>
-                  <button
-                    type="button"
-                    class="gen-btn gen-btn--sm gen-btn--ghost"
-                    :disabled="!domainCheck.valid"
-                    @click="copyBulkItem(`${row.rowKey}-lnk`, row.link)"
-                  >
-                    {{ bulkCopiedKey === `${row.rowKey}-lnk` ? 'Tersalin!' : 'Salin Link' }}
-                  </button>
-                  <a
-                    v-if="row.canOpenWa"
-                    class="gen-btn gen-btn--sm gen-btn--wa"
-                    :href="row.waUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Buka WhatsApp
-                  </a>
-                  <button v-else type="button" class="gen-btn gen-btn--sm gen-btn--wa" disabled>
-                    Nomor Salah
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                </td>
+                <td>
+                  <div class="gen-cell-name">{{ row.name }}</div>
+                  <div class="gen-cell-link">{{ row.link }}</div>
+                </td>
+                <td>
+                  <span v-if="row.phone.empty" class="gen-cell-muted">—</span>
+                  <span v-else-if="row.phone.valid">{{ row.phone.normalized }}</span>
+                  <span v-else class="gen-cell-error">{{ row.phone.error }}</span>
+                </td>
+                <td>
+                  <div class="gen-cell-actions">
+                    <button
+                      type="button"
+                      class="gen-mini-btn"
+                      :disabled="!domainCheck.valid"
+                      @click="copyBulkItem(`${row.rowKey}-msg`, row.message)"
+                    >
+                      {{ bulkCopiedKey === `${row.rowKey}-msg` ? 'Tersalin' : 'Salin Pesan' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="gen-mini-btn"
+                      :disabled="!domainCheck.valid"
+                      @click="copyBulkItem(`${row.rowKey}-link`, row.link)"
+                    >
+                      {{ bulkCopiedKey === `${row.rowKey}-link` ? 'Tersalin' : 'Salin Link' }}
+                    </button>
+                    <a
+                      v-if="row.canOpenWa"
+                      class="gen-mini-btn gen-mini-btn--wa"
+                      :href="row.waUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      @click="toggleSent(row.sentKey, true)"
+                    >
+                      Buka WA
+                    </a>
+                    <button v-else type="button" class="gen-mini-btn gen-mini-btn--wa" disabled>
+                      Buka WA
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </section>
+
+    <!-- Collapsible Settings Accordion (closed by default) -->
+    <section class="gen-card gen-accordion" aria-labelledby="gen-settings-toggle">
+      <button
+        id="gen-settings-toggle"
+        type="button"
+        class="gen-accordion__trigger"
+        :aria-expanded="settingsOpen"
+        aria-controls="gen-settings-body"
+        @click="settingsOpen = !settingsOpen"
+      >
+        <div class="gen-accordion__head">
+          <span class="gen-card__title gen-card__title--compact">Pengaturan</span>
+          <span class="gen-accordion__summary">
+            {{ settingsSummary }}
+            <span
+              v-if="domainCheck.valid && domainCheck.isLocalWarning"
+              class="gen-local-badge"
+            >
+              Lokal
+            </span>
+          </span>
+        </div>
+        <span class="gen-accordion__chevron" aria-hidden="true">
+          {{ settingsOpen ? '▲' : '▼' }}
+        </span>
+      </button>
+
+      <div v-if="settingsOpen" id="gen-settings-body" class="gen-accordion__body">
+        <div class="gen-field">
+          <div class="gen-field__row">
+            <label class="gen-label" for="gen-domain">Domain undangan</label>
+            <button type="button" class="gen-link-btn" @click="resetDomain">Reset default</button>
+          </div>
+          <input
+            id="gen-domain"
+            v-model="domainInput"
+            class="gen-input"
+            type="url"
+            inputmode="url"
+            placeholder="https://undangan.contoh.id"
+            autocomplete="url"
+          />
+          <p v-if="!domainCheck.valid" class="gen-alert gen-alert--error" role="alert">
+            {{ domainCheck.error }}
+          </p>
+          <p v-else-if="domainCheck.isLocalWarning" class="gen-alert gen-alert--warn" role="status">
+            Peringatan: domain mengarah ke alamat lokal/privat ({{ domainCheck.origin }}). Ganti ke
+            domain publik sebelum membagikan link ke tamu.
+          </p>
+        </div>
+
+        <fieldset class="gen-field gen-fieldset">
+          <legend class="gen-label">Jenis undangan</legend>
+          <div class="gen-seg" role="radiogroup" aria-label="Jenis undangan">
+            <label class="gen-seg__item" :class="{ 'is-active': eventFilter === 'both' }">
+              <input v-model="eventFilter" type="radio" name="eventFilter" value="both" />
+              <span>Keduanya</span>
+            </label>
+            <label class="gen-seg__item" :class="{ 'is-active': eventFilter === 'akad' }">
+              <input v-model="eventFilter" type="radio" name="eventFilter" value="akad" />
+              <span>Akad</span>
+            </label>
+            <label class="gen-seg__item" :class="{ 'is-active': eventFilter === 'resepsi' }">
+              <input v-model="eventFilter" type="radio" name="eventFilter" value="resepsi" />
+              <span>Resepsi</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="gen-field">
+          <div class="gen-field__row">
+            <label class="gen-label" for="gen-template">Template pesan WhatsApp</label>
+            <button type="button" class="gen-link-btn" @click="resetTemplate">
+              Reset ke default
+            </button>
+          </div>
+          <textarea
+            id="gen-template"
+            v-model="templateText"
+            class="gen-textarea"
+            rows="7"
+          ></textarea>
+          <p class="gen-hint">
+            Placeholder: <code>&#123;&#123;nama&#125;&#125;</code>,
+            <code>&#123;&#123;mempelai&#125;&#125;</code>,
+            <code>&#123;&#123;acara&#125;&#125;</code>,
+            <code>&#123;&#123;link&#125;&#125;</code>.
+          </p>
+        </div>
       </div>
     </section>
+
+    <!-- Mobile Sticky Bottom Action Bar (Single mode only, < 900px) -->
+    <div v-if="activeTab === 'single'" class="gen-sticky-bar">
+      <p v-if="singleDisabledReason" class="gen-disabled-reason gen-disabled-reason--bar" role="status">
+        {{ singleDisabledReason }}
+      </p>
+
+      <a
+        v-if="singleActionsReady"
+        class="gen-btn gen-btn--wa gen-btn--full"
+        :href="singleWaUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        @click="handleOpenWhatsApp"
+      >
+        Buka WhatsApp
+      </a>
+      <button v-else type="button" class="gen-btn gen-btn--wa gen-btn--full" disabled>
+        Buka WhatsApp
+      </button>
+
+      <div class="gen-actions-row">
+        <button
+          type="button"
+          class="gen-btn gen-btn--primary"
+          :disabled="!singleActionsReady"
+          @click="copySingle('message')"
+        >
+          {{ copyFeedback === 'message' ? 'Tersalin' : 'Salin Pesan' }}
+        </button>
+        <button
+          type="button"
+          class="gen-btn gen-btn--secondary"
+          :disabled="!singleActionsReady"
+          @click="copySingle('link')"
+        >
+          {{ copyFeedback === 'link' ? 'Tersalin' : 'Salin Link' }}
+        </button>
+      </div>
+
+      <button
+        v-if="showNextGuestBtn"
+        type="button"
+        class="gen-btn gen-btn--ghost gen-btn--full"
+        @click="handleNextGuest"
+      >
+        Tamu berikutnya
+      </button>
+    </div>
   </main>
 </template>
 
 <style scoped>
 .gen-page {
   min-height: 100vh;
-  max-width: 58rem;
-  margin: 0 auto;
-  padding: 2rem 1rem 4rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+  padding: 1.5rem 1rem calc(9.5rem + env(safe-area-inset-bottom));
+  background: var(--color-cream);
   color: var(--color-ink);
   font-family: var(--font-body);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.gen-header,
+.gen-tabs,
+.gen-workspace,
+.gen-card {
+  width: 100%;
+  max-width: 58rem;
 }
 
 .gen-header {
   text-align: center;
-  padding: 1.5rem 1.25rem;
-  border-radius: 1.25rem;
-  background: var(--color-maroon);
-  color: var(--color-on-dark);
-  border: 1.5px solid var(--color-gold-border);
+  padding: 0.25rem 0.5rem;
 }
 
 .gen-header__eyebrow {
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.25rem;
   font-size: 0.72rem;
+  font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-cream-deep);
+  color: var(--color-maroon);
 }
 
 .gen-header__title {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(1.5rem, 4.5vw, 2.1rem);
+  font-size: clamp(1.5rem, 5.2vw, 2.25rem);
+  color: var(--color-maroon);
   line-height: 1.2;
 }
 
 .gen-header__sub {
-  margin: 0.55rem auto 0;
+  margin: 0.35rem auto 0;
   max-width: 38rem;
   font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.9);
+  color: #3f464d;
+  line-height: 1.45;
 }
 
-.gen-card {
-  background: var(--color-cream);
+.gen-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.gen-tab {
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  border-radius: 0.85rem;
   border: 1.5px solid rgba(100, 31, 43, 0.28);
-  border-radius: 1.1rem;
-  padding: 1.25rem;
+  background: #ffffff;
+  color: var(--color-maroon);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.gen-tab.is-active {
+  background: var(--color-maroon);
+  border-color: var(--color-maroon);
+  color: #ffffff;
+}
+
+.gen-workspace {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  box-shadow: 0 8px 24px rgba(42, 14, 19, 0.08);
+}
+
+.gen-workspace__main,
+.gen-workspace__preview {
+  width: 100%;
+}
+
+.gen-card {
+  background: #ffffff;
+  border: 1px solid rgba(100, 31, 43, 0.14);
+  border-radius: 1rem;
+  padding: 1.15rem;
+  box-shadow: 0 6px 20px rgba(45, 16, 22, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
 }
 
 .gen-card__title {
   margin: 0;
-  font-family: var(--font-accent);
-  font-size: 1.15rem;
-  color: var(--color-maroon-deep);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.25rem;
+  color: var(--color-maroon);
 }
 
-.gen-grid-2 {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-}
-
-@media (min-width: 680px) {
-  .gen-grid-2 {
-    grid-template-columns: 1fr 1fr;
-  }
+.gen-card__title--compact {
+  font-size: 1.1rem;
 }
 
 .gen-field {
@@ -678,243 +1067,452 @@ onBeforeUnmount(() => {
 }
 
 .gen-fieldset {
+  border: 0;
   margin: 0;
   padding: 0;
-  border: 0;
 }
 
 .gen-field__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .gen-label {
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--color-maroon-deep);
+  color: var(--color-ink);
+}
+
+.gen-link-btn {
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0.35rem;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-maroon);
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .gen-input,
 .gen-textarea {
   width: 100%;
-  min-height: 44px;
+  box-sizing: border-box;
   padding: 0.65rem 0.85rem;
-  border-radius: 0.65rem;
   border: 1.5px solid rgba(100, 31, 43, 0.28);
-  background: var(--color-bg);
+  border-radius: 0.65rem;
+  background: #fcfaf7;
   color: var(--color-ink);
-  font-family: inherit;
-  font-size: 0.9rem;
-  line-height: 1.45;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
 }
 
 .gen-textarea {
   resize: vertical;
+  line-height: 1.5;
 }
 
 .gen-input:focus-visible,
 .gen-textarea:focus-visible,
-.gen-btn:focus-visible,
 .gen-tab:focus-visible,
-.gen-link-btn:focus-visible {
+.gen-btn:focus-visible,
+.gen-chip:focus-visible,
+.gen-accordion__trigger:focus-visible,
+.gen-link-box__copy:focus-visible,
+.gen-expand-btn:focus-visible {
   outline: 2.5px solid var(--color-maroon);
   outline-offset: 2px;
 }
 
-.gen-link-btn {
-  min-height: 36px;
-  padding: 0.25rem 0.5rem;
-  border: 0;
-  background: transparent;
+.gen-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.gen-recent__label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.gen-recent__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.gen-chip {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(100, 31, 43, 0.28);
+  background: #faf5ef;
   color: var(--color-maroon);
-  font-size: 0.8rem;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
   font-weight: 500;
-  text-decoration: underline;
   cursor: pointer;
 }
 
+.gen-chip:hover {
+  background: #f2e8dc;
+}
+
+.gen-link-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.45rem 0.4rem 0.75rem;
+  border: 1.5px solid rgba(100, 31, 43, 0.24);
+  border-radius: 0.65rem;
+  background: #faf6f0;
+}
+
+.gen-link-box__url {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gen-link-box__copy {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--color-maroon);
+  background: #ffffff;
+  color: var(--color-maroon);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gen-link-box__copy:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Segmented radiogroup (full-width, >= 44px touch target) */
 .gen-seg {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 .gen-seg__item {
-  min-height: 44px;
-  padding: 0.5rem 0.65rem;
-  border-radius: 0.65rem;
-  border: 1.5px solid rgba(100, 31, 43, 0.25);
-  background: var(--color-bg);
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.65rem;
+  border: 1.5px solid rgba(100, 31, 43, 0.28);
+  background: #fcfaf7;
+  color: var(--color-ink);
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.gen-seg__item input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
 }
 
 .gen-seg__item.is-active {
   background: var(--color-maroon);
   border-color: var(--color-maroon);
-  color: var(--color-on-dark);
-}
-
-.gen-seg__item input {
-  accent-color: var(--color-maroon);
-}
-
-.gen-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-
-.gen-tab {
-  min-height: 44px;
-  padding: 0.65rem 1rem;
-  border-radius: 0.75rem;
-  border: 1.5px solid rgba(100, 31, 43, 0.3);
-  background: var(--color-cream-deep);
-  color: var(--color-maroon-deep);
+  color: #ffffff;
   font-weight: 600;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.gen-tab.is-active {
-  background: var(--color-maroon);
-  border-color: var(--color-maroon);
-  color: var(--color-on-dark);
+.gen-seg__item:has(input:focus-visible) {
+  outline: 2.5px solid var(--color-maroon);
+  outline-offset: 2px;
+}
+
+/* Alerts & Hints (contrast >= 4.5:1) */
+.gen-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #4b5563;
+  line-height: 1.45;
 }
 
 .gen-alert {
   margin: 0;
-  padding: 0.55rem 0.8rem;
+  padding: 0.55rem 0.75rem;
   border-radius: 0.55rem;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.45;
 }
 
 .gen-alert--warn {
-  background: #fff4dc;
-  border: 1px solid #d49b35;
-  color: #5a3d06;
+  background: #fef3c7;
+  color: #78350f;
 }
 
 .gen-alert--error {
-  background: #fde8eb;
-  border: 1px solid #b42336;
-  color: #7c1322;
+  background: #fde8e8;
+  color: #7f1d1d;
 }
 
-.gen-hint,
 .gen-char-count {
-  margin: 0;
-  font-size: 0.8rem;
-  color: rgba(33, 37, 41, 0.78);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  color: #4b5563;
 }
 
-.gen-link-preview {
-  padding: 0.7rem 0.85rem;
-  border-radius: 0.65rem;
-  background: var(--color-cream-deep);
-  border: 1px solid rgba(100, 31, 43, 0.22);
-  font-size: 0.85rem;
-  word-break: break-all;
-}
-
-.gen-msg-preview {
-  margin: 0;
-  padding: 0.9rem 1rem;
-  border-radius: 0.75rem;
-  background: var(--color-bg);
-  border: 1px solid rgba(100, 31, 43, 0.22);
-  font-family: inherit;
-  font-size: 0.875rem;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.gen-actions {
+/* WhatsApp Bubble Preview */
+.gen-wa-surface {
+  padding: 0.85rem;
+  border-radius: 0.85rem;
+  background: #efeae2;
+  border: 1px solid rgba(100, 31, 43, 0.12);
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.gen-wa-placeholder {
+  padding: 1.25rem 0.9rem;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: #525960;
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.gen-wa-bubble {
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.25rem 0.85rem 0.85rem 0.85rem;
+  background: #e7ffdb;
+  color: #111827;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  font-size: 0.86rem;
+  line-height: 1.52;
+  overflow-wrap: anywhere;
+}
+
+.gen-wa-bubble.is-collapsed {
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+.gen-wa-line {
+  margin: 0 0 0.2rem;
+}
+
+.gen-wa-line:last-child {
+  margin-bottom: 0;
+}
+
+.gen-expand-btn {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0.25rem;
+  color: var(--color-maroon);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Action buttons */
+.gen-actions-panel {
+  display: none;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-top: 0.25rem;
+}
+
+.gen-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.gen-disabled-reason {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #7f1d1d;
+  text-align: center;
+}
+
+.gen-disabled-reason--bar {
+  font-size: 0.74rem;
 }
 
 .gen-btn {
-  min-height: 44px;
-  padding: 0.6rem 1.15rem;
-  border-radius: 999px;
-  border: 1.5px solid transparent;
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition: opacity 0.16s ease, transform 0.16s ease;
 }
 
-.gen-btn:hover:not(:disabled) {
-  opacity: 0.92;
+.gen-btn--full {
+  width: 100%;
+}
+
+.gen-btn--sm {
+  min-height: 38px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.8rem;
 }
 
 .gen-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
 .gen-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.48;
   cursor: not-allowed;
 }
 
 .gen-btn--primary {
-  background: var(--gradient-button);
-  color: var(--color-on-dark);
+  background: var(--color-maroon);
+  color: #ffffff;
 }
 
 .gen-btn--secondary {
-  background: var(--color-bg);
+  background: #ffffff;
   border-color: var(--color-maroon);
   color: var(--color-maroon);
 }
 
-.gen-btn--ghost {
-  background: transparent;
-  border-color: rgba(100, 31, 43, 0.3);
-  color: var(--color-maroon-deep);
-}
-
 .gen-btn--wa {
-  background: #1d6b3d;
+  background: #146c37;
   color: #ffffff;
 }
 
-.gen-btn--sm {
-  min-height: 44px;
-  padding: 0.45rem 0.85rem;
-  font-size: 0.78rem;
+.gen-btn--ghost {
+  background: transparent;
+  border-color: rgba(100, 31, 43, 0.32);
+  color: var(--color-maroon);
 }
 
-.gen-bulk-toolbar {
+.gen-sr-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Mobile sticky action bar */
+.gen-sticky-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid rgba(100, 31, 43, 0.16);
+  box-shadow: 0 -6px 20px rgba(45, 16, 22, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+/* Settings Accordion */
+.gen-accordion {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.gen-accordion__trigger {
+  width: 100%;
+  min-height: 52px;
+  padding: 0.85rem 1.15rem;
+  border: 0;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gen-accordion__head {
+  display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.75rem;
+  min-width: 0;
+}
+
+.gen-accordion__summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: #4b5563;
+}
+
+.gen-local-badge {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.gen-accordion__chevron {
+  font-size: 0.75rem;
+  color: var(--color-maroon);
+}
+
+.gen-accordion__body {
+  padding: 0 1.15rem 1.15rem;
+  border-top: 1px solid rgba(100, 31, 43, 0.1);
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+/* Bulk Mode */
+.gen-bulk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
 }
 
 .gen-bulk-stats {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  color: var(--color-ink);
 }
 
 .gen-bulk-tools {
@@ -925,138 +1523,193 @@ onBeforeUnmount(() => {
 
 .gen-empty {
   margin: 0;
-  padding: 1rem;
+  padding: 1.25rem;
   text-align: center;
+  font-size: 0.88rem;
+  color: #4b5563;
+  background: #faf6f0;
+  border-radius: 0.65rem;
+}
+
+.gen-bulk-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.gen-bulk-card {
+  padding: 0.85rem;
   border-radius: 0.75rem;
-  background: var(--color-cream-deep);
-  font-size: 0.85rem;
+  border: 1px solid rgba(100, 31, 43, 0.16);
+  background: #fcfaf7;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.gen-bulk-card.is-sent {
+  background: #eef7f0;
+  border-color: rgba(20, 108, 55, 0.25);
+}
+
+.gen-bulk-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.gen-bulk-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.gen-bulk-card__name {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.gen-bulk-card__phone {
+  font-size: 0.8rem;
+  color: #4b5563;
+}
+
+.gen-sent-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-maroon);
+  cursor: pointer;
+}
+
+.gen-bulk-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
 }
 
 .gen-table-wrap {
-  width: 100%;
+  display: none;
   overflow-x: auto;
 }
 
 .gen-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
 }
 
 .gen-table th,
 .gen-table td {
-  padding: 0.7rem 0.65rem;
+  padding: 0.65rem 0.55rem;
+  border-bottom: 1px solid rgba(100, 31, 43, 0.12);
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid rgba(100, 31, 43, 0.16);
 }
 
 .gen-table th {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-maroon-deep);
+  letter-spacing: 0.05em;
+  color: var(--color-maroon);
 }
 
 .gen-table tr.is-sent {
-  background: rgba(29, 107, 61, 0.06);
+  background: #f2f9f4;
 }
 
-.gen-table tr.is-dup {
-  background: rgba(212, 155, 53, 0.08);
-}
-
-.gen-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 44px;
-  cursor: pointer;
-}
-
-.gen-check input {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--color-maroon);
-}
-
-.gen-row-name {
+.gen-cell-name {
   font-weight: 600;
+  color: var(--color-ink);
+}
+
+.gen-cell-link {
+  max-width: 20rem;
   overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  color: #4b5563;
 }
 
-.gen-row-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  margin-top: 0.3rem;
+.gen-cell-muted {
+  color: #6b7280;
 }
 
-.gen-badge {
-  display: inline-block;
-  padding: 0.15rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
+.gen-cell-error {
+  color: #7f1d1d;
+  font-size: 0.78rem;
   font-weight: 500;
 }
 
-.gen-badge--ok {
-  background: #e4f4ea;
-  color: #16532f;
-}
-
-.gen-badge--err {
-  background: #fde8eb;
-  color: #7c1322;
-}
-
-.gen-badge--warn {
-  background: #fff4dc;
-  color: #6b4908;
-}
-
-.gen-row-link {
-  display: block;
-  max-width: 18rem;
-  font-size: 0.78rem;
-  word-break: break-all;
-  color: rgba(33, 37, 41, 0.85);
-}
-
-.gen-row-actions {
+.gen-cell-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 
-@media (max-width: 700px) {
-  .gen-table thead {
+.gen-mini-btn {
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(100, 31, 43, 0.35);
+  background: #ffffff;
+  color: var(--color-maroon);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gen-mini-btn--wa {
+  background: #146c37;
+  border-color: #146c37;
+  color: #ffffff;
+}
+
+.gen-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (min-width: 900px) {
+  .gen-page {
+    padding: 2rem 1.5rem 3.5rem;
+  }
+
+  .gen-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.25rem;
+  }
+
+  .gen-workspace__preview {
+    position: sticky;
+    top: 1.5rem;
+  }
+
+  .gen-actions-panel {
+    display: flex;
+  }
+
+  .gen-sticky-bar {
     display: none;
   }
 
-  .gen-table,
-  .gen-table tbody,
-  .gen-table tr,
-  .gen-table td {
+  .gen-bulk-cards {
+    display: none;
+  }
+
+  .gen-table-wrap {
     display: block;
-    width: 100%;
-  }
-
-  .gen-table tr {
-    margin-bottom: 0.85rem;
-    padding: 0.75rem;
-    border-radius: 0.85rem;
-    border: 1px solid rgba(100, 31, 43, 0.22);
-    background: var(--color-bg);
-  }
-
-  .gen-table td {
-    padding: 0.3rem 0;
-    border-bottom: 0;
-  }
-
-  .gen-row-link {
-    max-width: none;
   }
 }
 </style>
