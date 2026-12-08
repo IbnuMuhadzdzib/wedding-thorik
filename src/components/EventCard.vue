@@ -4,16 +4,17 @@ import { computed } from 'vue'
 import bloomCream from '../assets/scene/flower-7.webp'
 import bloomDahlia from '../assets/scene/flower-8.webp'
 import canopy2 from '../assets/scene/canopy-2.webp'
-import type { Schedule } from '../data/invitation'
-import { formatDayMonthYearID, formatTimeRangeID, formatWeekdayID } from '../utils/datetime'
+import { scheduleTargetISO, type Schedule } from '../data/invitation'
+import { formatDayMonthYearID, formatScheduleTimeID, formatWeekdayID } from '../utils/datetime'
 
 const props = defineProps<{
   schedule: Schedule
 }>()
 
-const weekday = computed(() => formatWeekdayID(props.schedule.startISO))
-const fullDate = computed(() => formatDayMonthYearID(props.schedule.startISO))
-const timeRange = computed(() => formatTimeRangeID(props.schedule.startISO, props.schedule.endISO))
+const targetISO = computed(() => scheduleTargetISO(props.schedule))
+const weekday = computed(() => formatWeekdayID(targetISO.value))
+const fullDate = computed(() => formatDayMonthYearID(targetISO.value))
+const timeRange = computed(() => formatScheduleTimeID(props.schedule))
 </script>
 
 <template>
@@ -78,7 +79,7 @@ const timeRange = computed(() => formatTimeRangeID(props.schedule.startISO, prop
       <div class="event-card__when" data-reveal="up" data-reveal-stagger="1">
         <p class="event-card__weekday">{{ weekday }}</p>
         <p class="event-card__date">{{ fullDate }}</p>
-        <p class="event-card__time">{{ timeRange }}</p>
+        <p v-if="timeRange" class="event-card__time">{{ timeRange }}</p>
       </div>
 
       <div class="event-card__divider" aria-hidden="true" data-reveal="scale" data-reveal-stagger="2">
@@ -93,7 +94,7 @@ const timeRange = computed(() => formatTimeRangeID(props.schedule.startISO, prop
       </div>
 
       <div class="event-card__venue" data-reveal="up" data-reveal-stagger="2">
-        <h3 class="event-card__venue-name">{{ schedule.venue.name }}</h3>
+        <h3 v-if="schedule.venue.name" class="event-card__venue-name">{{ schedule.venue.name }}</h3>
         <p class="event-card__address">{{ schedule.venue.address }}</p>
       </div>
 

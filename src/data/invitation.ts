@@ -1,31 +1,37 @@
 /**
- * Single source of truth for all invitation data.
+ * Single source of truth for all invitation data (REAL CLIENT DATA).
  *
  * Rules (AGENTS.md -> "Data undangan"):
  * - Components MUST NOT hardcode data text; they read from here.
- * - All values are FICTIONAL dummies. Do not copy from the reference site.
- * - Dates/times are ISO strings; formatting happens via Intl.DateTimeFormat('id-ID').
- * - Guest name is NOT here; it comes from the ?to= query param (with fallback).
+ * - Dates/times derive via Intl.DateTimeFormat('id-ID') in Asia/Jakarta (+07:00).
+ * - Optional times (`startTime` / `endTime`) omit time display when empty and target 00:00 WIB for countdown.
+ * - Guest name comes from ?to= query param (not stored here).
  *
- * See docs/04-data-to-replace.md for the pre-release checklist.
+ * See docs/04-data-status.md for field completeness and client confirmation items.
  */
 
 export type GiftType = 'bank' | 'ewallet'
 
+export interface Parent {
+  name: string
+  deceased?: boolean
+}
+
 export interface Person {
   nickname: string
   fullName: string
-  /** "anak ke-berapa" */
-  childOrder: number
-  fatherName: string
-  motherName: string
-  /** Instagram handle, including leading "@" */
+  /** Exact phrasing as provided (e.g. "Putra kedua", "Puteri pertama") */
+  childOrderText: string
+  father: Parent
+  mother: Parent
+  /** Instagram handle including leading "@", empty string when unavailable */
   instagram: string
-  /** Full Instagram profile URL */
+  /** Full Instagram profile URL, empty string when unavailable */
   instagramUrl: string
 }
 
 export interface Venue {
+  /** Venue or building name; empty string when address-only */
   name: string
   address: string
   mapsUrl: string
@@ -34,9 +40,12 @@ export interface Venue {
 export interface Schedule {
   label: string
   sessionLabel?: string
-  /** ISO 8601 with timezone offset, e.g. 2027-06-12T09:00:00+07:00 */
-  startISO: string
-  endISO: string
+  /** Date in YYYY-MM-DD (Asia/Jakarta, +07:00) */
+  dateISO: string
+  /** Optional 24h start time in HH:mm (WIB); empty/omitted = time pending confirmation */
+  startTime?: string
+  /** Optional 24h end time in HH:mm (WIB) */
+  endTime?: string
   venue: Venue
 }
 
@@ -48,6 +57,7 @@ export interface Gift {
 }
 
 export interface GiftShipping {
+  enabled: boolean
   title: string
   recipient: string
   phone: string
@@ -90,7 +100,7 @@ export interface SectionConfig {
 }
 
 export interface Invitation {
-  /** Canonical wedding datetime. Every date/time in the app derives from this. */
+  /** Canonical primary wedding datetime (ISO 8601 +07:00). */
   weddingDateISO: string
   eyebrow: string
   hashtag: string
@@ -100,6 +110,10 @@ export interface Invitation {
   coupleIntro: string
   saveTheDateTitle: string
   saveTheDateIntro: string
+  countdownTargetAkadLabel: string
+  countdownTargetReceptionLabel: string
+  countdownCompletedTitle: string
+  countdownCompletedText: string
   akad: Schedule
   receptions: Schedule[]
   tagUsTitle: string
@@ -107,7 +121,7 @@ export interface Invitation {
   giftTitle: string
   giftIntro: string
   gifts: Gift[]
-  giftShipping: GiftShipping
+  giftShipping?: GiftShipping
   verse: Verse
   doa: Verse
   parkingTitle: string
@@ -121,29 +135,57 @@ export interface Invitation {
   sections: SectionConfig[]
 }
 
+export function buildGoogleMapsUrl(name: string, address: string): string {
+  const query = [name.trim(), address.trim()].filter(Boolean).join(' ')
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+}
+
+export function scheduleTargetISO(schedule: Pick<Schedule, 'dateISO' | 'startTime'>): string {
+  const time = schedule.startTime?.trim() ? schedule.startTime.trim() : '00:00'
+  return `${schedule.dateISO}T${time}:00+07:00`
+}
+
+const akadVenueName = 'KUA Tajurhalang'
+const akadVenueAddress = 'Jl Cendrawasih No 17, Kecamatan Tajurhalang, Kabupaten Bogor'
+
+const receptionVenueName = ''
+const receptionVenueAddress =
+  'Jln Amd Sasak panjang RT 01/08, Kec Tajurhalang, Kab Bogor (belakang Ponpes SMPIT SMAIT Taruna Insani)'
+
+const akadSchedule: Schedule = {
+  label: 'Akad Nikah',
+  dateISO: '2026-12-21',
+  startTime: '',
+  endTime: '',
+  venue: {
+    name: akadVenueName,
+    address: akadVenueAddress,
+    mapsUrl: buildGoogleMapsUrl(akadVenueName, akadVenueAddress),
+  },
+}
+
 export const invitation: Invitation = {
-  // 2027-06-12 is > 60 days from 2026-12-08 (dummy).
-  weddingDateISO: '2027-06-12T09:00:00+07:00',
+  weddingDateISO: scheduleTargetISO(akadSchedule),
   eyebrow: 'The Wedding of',
-  hashtag: '#RakaNadiaForever',
+  hashtag: '',
 
   groom: {
-    nickname: 'Raka',
-    fullName: 'Raka Pratama Wijaya',
-    childOrder: 2,
-    fatherName: 'Bapak Hendra Wijaya',
-    motherName: 'Ibu Sri Lestari',
-    instagram: '@rakapratama',
-    instagramUrl: 'https://instagram.com/rakapratama',
+    nickname: 'Ibnu',
+    fullName: 'Ibnu Farhan Thorik',
+    childOrderText: 'Putra kedua',
+    father: { name: 'Bapak Sutan Dewantara', deceased: true },
+    mother: { name: 'Ibu Komariyah' },
+    instagram: '',
+    instagramUrl: '',
   },
   bride: {
-    nickname: 'Nadia',
-    fullName: 'Nadia Ayu Safitri',
-    childOrder: 1,
-    fatherName: 'Bapak Agus Setiawan',
-    motherName: 'Ibu Rina Marlina',
-    instagram: '@nadiaayu',
-    instagramUrl: 'https://instagram.com/nadiaayu',
+    nickname: 'Nina',
+    fullName: 'Nina Fitriani',
+    childOrderText: 'Puteri pertama',
+    father: { name: 'Bapak Misar' },
+    mother: { name: 'Ibu Encih' },
+    instagram: '',
+    instagramUrl: '',
   },
 
   coupleTitle: 'We Are Getting Married!',
@@ -153,46 +195,30 @@ export const invitation: Invitation = {
   saveTheDateTitle: 'SAVE THE DATE',
   saveTheDateIntro:
     'Dengan memohon rahmat dan ridho Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami:',
+  countdownTargetAkadLabel: 'Menuju Akad Nikah',
+  countdownTargetReceptionLabel: 'Menuju Resepsi',
+  countdownCompletedTitle: 'Terima Kasih',
+  countdownCompletedText:
+    'Terima kasih atas doa restu dan kehadiran Bapak/Ibu/Saudara/i pada hari bahagia kami.',
 
-  akad: {
-    label: 'Akad Nikah',
-    startISO: '2027-06-12T09:00:00+07:00',
-    endISO: '2027-06-12T11:00:00+07:00',
-    venue: {
-      name: 'Masjid Al-Falah',
-      address: 'Jl. Melati No. 10, Kel. Sukamaju, Kec. Cilandak, Jakarta Selatan',
-      mapsUrl: 'https://maps.app.goo.gl/0000000000000000',
-    },
-  },
+  akad: akadSchedule,
 
   receptions: [
     {
       label: 'Resepsi',
-      sessionLabel: 'Sesi 1',
-      startISO: '2027-06-12T13:00:00+07:00',
-      endISO: '2027-06-12T17:00:00+07:00',
+      dateISO: '2027-04-07',
+      startTime: '',
+      endTime: '',
       venue: {
-        name: 'Gedung Serbaguna Harmoni',
-        address: 'Jl. Kenanga No. 5, Kel. Mekarsari, Kec. Cilandak, Jakarta Selatan',
-        mapsUrl: 'https://maps.app.goo.gl/0000000000000000',
-      },
-    },
-    {
-      label: 'Resepsi',
-      sessionLabel: 'Sesi 2',
-      startISO: '2027-06-12T18:30:00+07:00',
-      endISO: '2027-06-12T21:00:00+07:00',
-      venue: {
-        name: 'Gedung Serbaguna Harmoni',
-        address: 'Jl. Kenanga No. 5, Kel. Mekarsari, Kec. Cilandak, Jakarta Selatan',
-        mapsUrl: 'https://maps.app.goo.gl/0000000000000000',
+        name: receptionVenueName,
+        address: receptionVenueAddress,
+        mapsUrl: buildGoogleMapsUrl(receptionVenueName, receptionVenueAddress),
       },
     },
   ],
 
   tagUsTitle: 'TAG US',
-  tagUsIntro:
-    'Abadikan momen bahagia kalian bersama kami dengan menandai akun media sosial mempelai serta tagar acara:',
+  tagUsIntro: '',
 
   giftTitle: 'WEDDING GIFT',
   giftIntro:
@@ -200,24 +226,11 @@ export const invitation: Invitation = {
   gifts: [
     {
       type: 'bank',
-      provider: 'Bank Nusantara',
-      accountNumber: '0000 0000 0000',
-      accountName: 'Raka Pratama Wijaya',
-    },
-    {
-      type: 'ewallet',
-      provider: 'Dompet Digital',
-      accountNumber: '0000 0000 0000',
-      accountName: 'Nadia Ayu Safitri',
+      provider: 'Bank BSI',
+      accountNumber: '7341183825',
+      accountName: 'Ibnu Farhan Thorik',
     },
   ],
-  giftShipping: {
-    title: 'Alamat Pengiriman Kado',
-    recipient: 'Nadia Ayu Safitri',
-    phone: '0800 0000 0000',
-    address: 'Jl. Kenanga No. 5, Kel. Mekarsari, Kec. Cilandak, Jakarta Selatan 12430',
-    note: 'Mohon konfirmasi sebelum pengiriman agar dapat diterima dengan baik.',
-  },
 
   verse: {
     title: 'WITH LOVE',
@@ -238,8 +251,7 @@ export const invitation: Invitation = {
   },
 
   parkingTitle: 'INFORMASI PARKIR',
-  parkingInfo:
-    'Area parkir motor dan mobil tersedia di halaman Masjid Al-Falah serta area parkir Gedung Serbaguna Harmoni. Mohon mengikuti arahan petugas parkir di lokasi.',
+  parkingInfo: '',
 
   rsvpTitle: 'RSVP & Wishes',
   rsvpSubtitle: 'Ucapan Selamat, Doa, & Konfirmasi Kehadiran',
@@ -249,7 +261,7 @@ export const invitation: Invitation = {
 
   footerCredit: 'Undangan Pernikahan Digital',
 
-  // Empty src -> music toggle is hidden (see docs/02-decisions.md).
+  // Empty src -> music toggle is hidden.
   music: { src: '', title: '' },
 
   sections: [
@@ -259,10 +271,10 @@ export const invitation: Invitation = {
     { id: 'save-the-date', enabled: true },
     { id: 'akad', enabled: true },
     { id: 'receptions', enabled: true },
-    { id: 'tag-us', enabled: true },
+    { id: 'tag-us', enabled: false },
     { id: 'gift', enabled: true },
     { id: 'doa', enabled: true },
-    { id: 'parking', enabled: true },
+    { id: 'parking', enabled: false },
     { id: 'rsvp', enabled: true },
     { id: 'closing', enabled: true },
     { id: 'footer', enabled: true },

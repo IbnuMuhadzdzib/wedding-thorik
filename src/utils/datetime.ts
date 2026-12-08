@@ -3,6 +3,7 @@
  * All display strings derive from ISO values via Intl.DateTimeFormat('id-ID').
  * Timezone is pinned to Asia/Jakarta so output is deterministic (labelled WIB).
  */
+import { scheduleTargetISO, type Schedule } from '../data/invitation'
 
 const LOCALE = 'id-ID'
 const TIME_ZONE = 'Asia/Jakarta'
@@ -42,17 +43,17 @@ const commentDateFormatter = new Intl.DateTimeFormat(LOCALE, {
   timeZone: TIME_ZONE,
 })
 
-/** e.g. "Sabtu, 12 Juni 2027" */
+/** e.g. "Senin, 21 Desember 2026" */
 export function formatDateID(iso: string): string {
   return dateFormatter.format(new Date(iso))
 }
 
-/** e.g. "Sabtu" */
+/** e.g. "Senin" */
 export function formatWeekdayID(iso: string): string {
   return weekdayFormatter.format(new Date(iso))
 }
 
-/** e.g. "12 Juni 2027" */
+/** e.g. "21 Desember 2026" */
 export function formatDayMonthYearID(iso: string): string {
   return dayMonthYearFormatter.format(new Date(iso))
 }
@@ -65,6 +66,24 @@ export function formatTimeID(iso: string): string {
 /** e.g. "13.00 - 17.00 WIB" */
 export function formatTimeRangeID(startISO: string, endISO: string): string {
   return `${formatTimeID(startISO)} - ${formatTimeID(endISO)} WIB`
+}
+
+/**
+ * Formats optional schedule time from `startTime` / `endTime` via Intl.DateTimeFormat.
+ * Returns null when `startTime` is empty (so components never render "00.00 WIB").
+ */
+export function formatScheduleTimeID(schedule: Pick<Schedule, 'dateISO' | 'startTime' | 'endTime'>): string | null {
+  const start = schedule.startTime?.trim()
+  if (!start) return null
+
+  const startISO = scheduleTargetISO({ dateISO: schedule.dateISO, startTime: start })
+  const end = schedule.endTime?.trim()
+  if (!end) {
+    return `${formatTimeID(startISO)} WIB`
+  }
+
+  const endISO = scheduleTargetISO({ dateISO: schedule.dateISO, startTime: end })
+  return formatTimeRangeID(startISO, endISO)
 }
 
 /** e.g. "8 Desember 2026, 11.15" */

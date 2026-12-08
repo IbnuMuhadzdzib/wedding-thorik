@@ -55,14 +55,14 @@ const SEED_COMMENTS: CommentItem[] = [
     id: 'seed-12',
     author: 'Ahmad Fauzi & Keluarga',
     attendance: 'present',
-    message: 'Selamat menempuh hidup baru Raka dan Nadia. Semoga menjadi keluarga sakinah, mawaddah, warahmah.',
+    message: 'Selamat menempuh hidup baru untuk kedua mempelai. Semoga menjadi keluarga sakinah, mawaddah, warahmah.',
     createdAtISO: '2026-12-07T09:15:00+07:00',
   },
   {
     id: 'seed-11',
     author: 'Dewi Kartika',
     attendance: 'present',
-    message: 'Barakallahu lakuma wa baraka alaikuma! InsyaAllah hadir di sesi 1.',
+    message: 'Barakallahu lakuma wa baraka alaikuma! InsyaAllah hadir di acara nanti.',
     createdAtISO: '2026-12-06T19:40:00+07:00',
   },
   {
@@ -76,7 +76,7 @@ const SEED_COMMENTS: CommentItem[] = [
     id: 'seed-9',
     author: 'Siti Aminah',
     attendance: 'present',
-    message: 'Selamat berbahagia Nadia dan Raka! Sampai jumpa di hari bahagia kalian.',
+    message: 'Selamat berbahagia kedua mempelai! Sampai jumpa di hari bahagia kalian.',
     createdAtISO: '2026-12-05T16:05:00+07:00',
   },
   {
@@ -97,7 +97,7 @@ const SEED_COMMENTS: CommentItem[] = [
     id: 'seed-6',
     author: 'Hendri Kurniawan',
     attendance: 'present',
-    message: 'Selamat ya Raka! Semoga selalu diberi kebahagiaan dan keberkahan dalam rumah tangga.',
+    message: 'Selamat menempuh hidup baru! Semoga selalu diberi kebahagiaan dan keberkahan dalam rumah tangga.',
     createdAtISO: '2026-12-04T11:50:00+07:00',
   },
   {
@@ -118,7 +118,7 @@ const SEED_COMMENTS: CommentItem[] = [
     id: 'seed-3',
     author: 'Maya Sari',
     attendance: 'present',
-    message: 'Turut berbahagia untuk Raka dan Nadia. Semoga acaranya berjalan lancar.',
+    message: 'Turut berbahagia untuk kedua mempelai. Semoga acaranya berjalan lancar.',
     createdAtISO: '2026-12-02T15:12:00+07:00',
   },
   {

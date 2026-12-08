@@ -97,29 +97,17 @@ membuat link undangan per tamu + pesan WhatsApp siap kirim.
   urutan, dan teknik animasi referensi, jangan salin asetnya
 
 ## Data undangan
-- Data mempelai hanya teks: nama panggilan, nama lengkap, urutan anak,
-  nama ayah dan ibu. Tidak ada field gambar/foto mempelai
-- Semua teks yang bergantung pada data mempelai/acara memakai DATA DUMMY
-  dulu: nama mempelai (panggilan dan lengkap), anak ke berapa dari siapa
-  (nama orang tua), tanggal dan jam akad serta resepsi (semua sesi), nama
-  dan alamat lokasi, link Google Maps, hashtag, akun Instagram, info
-  rekening/e-wallet, dan ayat atau doa
-- Semua data disimpan di SATU file: src/data/invitation.ts (typed, dengan
-  interface). Komponen DILARANG menulis teks data secara hardcode.
-  Komponen hanya membaca dari file ini
-- Nama tamu bukan bagian file ini. Ia berasal dari query ?to=, dengan
-  fallback "Bapak/Ibu/Saudara/i" jika kosong
-- Format tanggal dan jam dibuat dari satu nilai ISO lewat
-  Intl.DateTimeFormat('id-ID'), bukan diketik manual. Countdown memakai
-  nilai ISO yang sama
-- Pakai data FIKTIF. Jangan menyalin data apa pun dari situs referensi:
-  nama pasangan, nama tamu, orang tua, alamat, masjid, akun Instagram,
-  nomor rekening, dan tanggalnya adalah data orang sungguhan
-- Tanggal dummy: pilih tanggal di masa depan, minimal 60 hari dari hari ini
-  (7 Desember 2026), supaya countdown terlihat hidup
-- Nomor rekening dummy memakai pola jelas palsu (misalnya 0000 0000 0000)
-- Pesan WhatsApp di /generator membaca nama mempelai dan tanggal dari file
-  yang sama
+- Data mempelai hanya teks: nama panggilan (sementara dari kata pertama nama lengkap, perlu konfirmasi klien), nama lengkap, urutan anak, nama ayah dan ibu (almarhum dimodelkan dengan field `deceased: true` agar tampil `Alm.`). Tidak ada field gambar/foto mempelai
+- `src/data/invitation.ts` menyimpan data KLIEN NYATA (typed, dengan interface). Komponen DILARANG menulis teks data secara hardcode. Komponen hanya membaca dari file ini
+- `src/data/invitation.example.ts` menyimpan data fiktif contoh untuk template, demo, dan pengujian. Jangan menyalin data apa pun dari situs referensi
+- Jam (`startTime`/`endTime`) bersifat opsional. Jika kosong, tampilkan hanya tanggal (tanpa `00.00 WIB`) dan countdown menargetkan awal hari itu pukul 00:00 WIB (`+07:00`). Nama hari dan format tanggal/jam dibuat dari nilai ISO lewat `Intl.DateTimeFormat('id-ID')`, bukan diketik manual
+- Countdown berjalan otomatis menuju akad sampai lewat, lalu menuju resepsi, lalu ucapan terima kasih (tanpa angka negatif), dengan label sesuai tujuan
+- Link Google Maps dibangun dari alamat memakai `https://www.google.com/maps/search/?api=1&query=` + `encodeURIComponent(nama tempat + alamat)`, jangan membuat place ID atau URL karangan
+- Section atau fitur tanpa data dinonaktifkan (`enabled: false` atau field opsional dikosongkan) dan layout harus tetap rapi saat ada section mati
+- Jangan menyalin NILAI data asli (nama, alamat, rekening) ke `/docs`, pesan commit, atau log
+- Nama tamu bukan bagian `invitation.ts`. Ia berasal dari query `?to=`, dengan fallback `"Bapak/Ibu/Saudara/i"` jika kosong
+- Pesan WhatsApp di `/generator` membaca nama mempelai dan tanggal dari `src/data/invitation.ts`
+- Jalankan `npm run check:data` bersama `npm run check:assets` sebelum deploy
 
 ## Aturan keamanan
 - Nama tamu dari URL ditampilkan lewat interpolasi {{ }}, dilarang v-html
@@ -142,8 +130,6 @@ membuat link undangan per tamu + pesan WhatsApp siap kirim.
 ## Keputusan desain
 Semua keputusan desain yang disepakati ada di /docs/02-decisions.md.
 
-## Data yang harus diganti
-Checklist field dummy yang harus diganti sebelum rilis ada di
-/docs/04-data-to-replace.md.
-
-GUNAKAN SEMUA DATA DUMMY TERLEBIH DAHULU
+## Status data klien
+Status kelengkapan field dan daftar konfirmasi klien ada di
+/docs/04-data-status.md (tanpa menyalin nilai data asli).

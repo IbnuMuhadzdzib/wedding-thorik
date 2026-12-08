@@ -22,7 +22,7 @@ defineExpose({ focus })
       <span class="content__amp">&amp;</span>
       <span class="content__name">{{ invitation.bride.nickname }}</span>
     </h1>
-    <p class="content__hashtag">{{ invitation.hashtag }}</p>
+    <p v-if="invitation.hashtag" class="content__hashtag">{{ invitation.hashtag }}</p>
     <p class="content__date">{{ weddingDate }}</p>
     <div class="content__scroll-cue" aria-hidden="true">
       <svg width="10" height="14" viewBox="0 0 10 14" fill="none">
@@ -99,12 +99,16 @@ defineExpose({ focus })
 }
 
 .content__date {
-  margin: 0;
+  margin: 2rem 0 0;
   font-family: var(--font-serif);
   font-weight: 700;
   font-size: clamp(1.05rem, 4.4vw, 1.3rem);
   letter-spacing: 0.08em;
   color: var(--color-ink);
+}
+
+.content__hashtag + .content__date {
+  margin-top: 0;
 }
 
 .content__scroll-cue {

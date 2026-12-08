@@ -3,13 +3,17 @@ import { ref } from 'vue'
 
 import BotanicalCrest from '../components/BotanicalCrest.vue'
 import { useReveal } from '../composables/useReveal'
-import { invitation, type Person } from '../data/invitation'
+import { invitation, type Parent, type Person } from '../data/invitation'
 
 const sectionRef = ref<HTMLElement | null>(null)
 useReveal(sectionRef)
 
-function parentLine(role: 'Putra' | 'Putri', person: Person): string {
-  return `${role} ke-${person.childOrder} dari ${person.fatherName} & ${person.motherName}`
+function formatParent(parent: Parent): string {
+  return parent.deceased ? `Alm. ${parent.name}` : parent.name
+}
+
+function parentLine(person: Person): string {
+  return `${person.childOrderText} dari ${formatParent(person.father)} & ${formatParent(person.mother)}`
 }
 </script>
 
@@ -35,8 +39,9 @@ function parentLine(role: 'Putra' | 'Putri', person: Person): string {
         <div class="person" data-reveal="left" data-reveal-stagger="1">
           <p class="person__nickname">{{ invitation.groom.nickname }}</p>
           <h3 class="person__fullname">{{ invitation.groom.fullName }}</h3>
-          <p class="person__parents">{{ parentLine('Putra', invitation.groom) }}</p>
+          <p class="person__parents">{{ parentLine(invitation.groom) }}</p>
           <a
+            v-if="invitation.groom.instagram && invitation.groom.instagramUrl"
             class="person__ig"
             :href="invitation.groom.instagramUrl"
             target="_blank"
@@ -61,8 +66,9 @@ function parentLine(role: 'Putra' | 'Putri', person: Person): string {
         <div class="person" data-reveal="right" data-reveal-stagger="1">
           <p class="person__nickname">{{ invitation.bride.nickname }}</p>
           <h3 class="person__fullname">{{ invitation.bride.fullName }}</h3>
-          <p class="person__parents">{{ parentLine('Putri', invitation.bride) }}</p>
+          <p class="person__parents">{{ parentLine(invitation.bride) }}</p>
           <a
+            v-if="invitation.bride.instagram && invitation.bride.instagramUrl"
             class="person__ig"
             :href="invitation.bride.instagramUrl"
             target="_blank"

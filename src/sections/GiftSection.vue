@@ -12,6 +12,15 @@ const copiedKey = ref<string | null>(null)
 const showShipping = ref(false)
 let copyTimer: number | null = null
 
+const hasShipping = Boolean(
+  invitation.giftShipping?.enabled && invitation.giftShipping.address.trim(),
+)
+
+async function handleCopyAccount(key: string, accountNumber: string): Promise<void> {
+  const digitsOnly = accountNumber.replace(/\D/g, '')
+  await handleCopy(key, digitsOnly || accountNumber)
+}
+
 async function handleCopy(key: string, value: string): Promise<void> {
   const ok = await copyToClipboard(value)
   if (!ok) return
@@ -63,7 +72,7 @@ onBeforeUnmount(() => {
             class="gift-item__copy"
             type="button"
             :aria-label="`Salin nomor ${gift.provider} atas nama ${gift.accountName}`"
-            @click="handleCopy(`acct-${idx}`, gift.accountNumber)"
+            @click="handleCopyAccount(`acct-${idx}`, gift.accountNumber)"
           >
             <svg v-if="copiedKey === `acct-${idx}`" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
@@ -78,6 +87,7 @@ onBeforeUnmount(() => {
       </div>
 
       <button
+        v-if="hasShipping"
         class="gift-shipping-toggle"
         type="button"
         :aria-expanded="showShipping"
@@ -96,7 +106,7 @@ onBeforeUnmount(() => {
 
       <Transition name="gift-fade">
         <div
-          v-if="showShipping"
+          v-if="hasShipping && showShipping && invitation.giftShipping"
           id="gift-shipping-panel"
           class="gift-shipping"
         >

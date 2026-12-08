@@ -21,7 +21,16 @@ useReveal(sectionRef)
         {{ invitation.saveTheDateTitle }}
       </h2>
 
-      <Countdown :target-iso="invitation.weddingDateISO" />
+      <Countdown
+        :akad="invitation.akad"
+        :receptions="invitation.receptions"
+        :labels="{
+          akadLabel: invitation.countdownTargetAkadLabel,
+          receptionLabel: invitation.countdownTargetReceptionLabel,
+          completedTitle: invitation.countdownCompletedTitle,
+          completedText: invitation.countdownCompletedText,
+        }"
+      />
 
       <p class="save-date__intro" data-reveal="up" data-reveal-stagger="2">
         {{ invitation.saveTheDateIntro }}

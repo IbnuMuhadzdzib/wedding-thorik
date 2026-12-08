@@ -1,35 +1,20 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
+import type { Schedule } from '../data/invitation'
+import { computeCountdownStage, type CountdownLabels } from '../utils/countdown'
+
 const props = defineProps<{
-  targetIso: string
+  akad: Schedule
+  receptions: Schedule[]
+  labels: CountdownLabels
 }>()
 
-interface Remaining {
-  days: number
-  hours: number
-  minutes: number
-  seconds: number
-}
-
-function computeRemaining(iso: string): Remaining {
-  const targetMs = new Date(iso).getTime()
-  const diff = Math.max(0, targetMs - Date.now())
-  const totalSeconds = Math.floor(diff / 1000)
-
-  const days = Math.floor(totalSeconds / 86400)
-  const hours = Math.floor((totalSeconds % 86400) / 3600)
-  const minutes = Math.floor((totalSeconds % 3600) / 60)
-  const seconds = totalSeconds % 60
-
-  return { days, hours, minutes, seconds }
-}
-
-const remaining = ref<Remaining>(computeRemaining(props.targetIso))
+const nowMs = ref(Date.now())
 let timerId: number | null = null
 
 function tick(): void {
-  remaining.value = computeRemaining(props.targetIso)
+  nowMs.value = Date.now()
 }
 
 function startTimer(): void {
@@ -57,11 +42,15 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0')
 }
 
+const stage = computed(() =>
+  computeCountdownStage(nowMs.value, props.akad, props.receptions, props.labels),
+)
+
 const cells = computed(() => [
-  { key: 'days', value: String(remaining.value.days), label: 'Hari' },
-  { key: 'hours', value: pad2(remaining.value.hours), label: 'Jam' },
-  { key: 'minutes', value: pad2(remaining.value.minutes), label: 'Menit' },
-  { key: 'seconds', value: pad2(remaining.value.seconds), label: 'Detik' },
+  { key: 'days', value: String(stage.value.days), label: 'Hari' },
+  { key: 'hours', value: pad2(stage.value.hours), label: 'Jam' },
+  { key: 'minutes', value: pad2(stage.value.minutes), label: 'Menit' },
+  { key: 'seconds', value: pad2(stage.value.seconds), label: 'Detik' },
 ])
 
 onMounted(() => {
@@ -76,21 +65,53 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="countdown" role="timer" aria-label="Hitung mundur menuju hari pernikahan">
-    <div
-      v-for="(cell, idx) in cells"
-      :key="cell.key"
-      class="countdown__cell"
-      data-reveal="scale"
-      :data-reveal-stagger="idx"
-    >
-      <span class="countdown__num">{{ cell.value }}</span>
-      <span class="countdown__label">{{ cell.label }}</span>
+  <div class="countdown-wrap" role="timer" :aria-label="stage.label">
+    <p class="countdown-stage" data-reveal="down" data-reveal-stagger="1">
+      {{ stage.label }}
+    </p>
+
+    <div v-if="!stage.completed" class="countdown">
+      <div
+        v-for="(cell, idx) in cells"
+        :key="cell.key"
+        class="countdown__cell"
+        data-reveal="scale"
+        :data-reveal-stagger="idx"
+      >
+        <span class="countdown__num">{{ cell.value }}</span>
+        <span class="countdown__label">{{ cell.label }}</span>
+      </div>
+    </div>
+
+    <div v-else class="countdown-done" data-reveal="up" data-reveal-stagger="1">
+      <p class="countdown-done__text">{{ stage.completedText }}</p>
     </div>
   </div>
 </template>
 
 <style scoped>
+.countdown-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.countdown-stage {
+  margin: 0;
+  padding: 0.28rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 245, 237, 0.45);
+  background: rgba(255, 255, 255, 0.1);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-cream);
+}
+
 .countdown {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -126,5 +147,22 @@ onBeforeUnmount(() => {
   font-size: 0.6875rem;
   letter-spacing: 0.03em;
   color: var(--color-maroon-deep);
+}
+
+.countdown-done {
+  width: 100%;
+  max-width: 21.5rem;
+  padding: 1.15rem 1.25rem;
+  border-radius: 0.85rem;
+  background: var(--color-cream);
+  color: var(--color-maroon-deep);
+  box-shadow: 0 6px 16px rgba(24, 6, 10, 0.24);
+}
+
+.countdown-done__text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 </style>

@@ -8,7 +8,8 @@
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "assets:process": "node scripts/process-assets.mjs",
-    "check:assets": "node scripts/check-assets.mjs"
+    "check:assets": "node scripts/check-assets.mjs",
+    "check:data": "node scripts/check-data.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",

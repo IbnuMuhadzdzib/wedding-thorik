@@ -19,8 +19,14 @@ useReveal(sectionRef)
         {{ invitation.tagUsIntro }}
       </p>
 
-      <div class="tag-us__handles" data-reveal="scale" data-reveal-stagger="2">
+      <div
+        v-if="invitation.groom.instagram || invitation.bride.instagram"
+        class="tag-us__handles"
+        data-reveal="scale"
+        data-reveal-stagger="2"
+      >
         <a
+          v-if="invitation.groom.instagram && invitation.groom.instagramUrl"
           class="tag-us__handle"
           :href="invitation.groom.instagramUrl"
           target="_blank"
@@ -28,8 +34,9 @@ useReveal(sectionRef)
         >
           {{ invitation.groom.instagram }}
         </a>
-        <span class="tag-us__sep" aria-hidden="true">&amp;</span>
+        <span v-if="invitation.groom.instagram && invitation.bride.instagram" class="tag-us__sep" aria-hidden="true">&amp;</span>
         <a
+          v-if="invitation.bride.instagram && invitation.bride.instagramUrl"
           class="tag-us__handle"
           :href="invitation.bride.instagramUrl"
           target="_blank"
@@ -39,7 +46,7 @@ useReveal(sectionRef)
         </a>
       </div>
 
-      <p class="tag-us__hashtag" data-reveal="scale" data-reveal-stagger="3">
+      <p v-if="invitation.hashtag" class="tag-us__hashtag" data-reveal="scale" data-reveal-stagger="3">
         {{ invitation.hashtag }}
       </p>
     </div>
