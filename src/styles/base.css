@@ -13,14 +13,18 @@ body {
 }
 
 html {
-  /* Reserve the scrollbar gutter so locking/unlocking scroll never shifts layout. */
-  scrollbar-gutter: stable;
+  /* Hide scrollbar track width so fixed scene layers reach 100% edge-to-edge without layout shift on scroll lock. */
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
 }
 
 body {
   min-height: 100vh;
-  background-color: var(--color-maroon);
-  color: var(--color-on-dark);
+  background-color: #cfc0aa;
+  color: var(--color-ink);
   font-family: var(--font-body);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;

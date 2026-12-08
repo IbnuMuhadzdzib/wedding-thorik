@@ -75,5 +75,6 @@ Alur: `assets-source/` → `scripts/assets.config.mjs` (ukuran target, grading, 
 |---|---|
 | Placeholder `ImgFrame` | Sementara untuk verifikasi layout; bukan aset final, tidak perlu sumber |
 | `src/assets/butterfly.svg` | **Placeholder sementara** (Fase 3), kupu-kupu netral digambar sendiri; akan diganti dengan aset gratis berlisensi jelas (A10 di `/docs/06-asset-spec.md`) jika ada. Bukan aset final. |
+| Plat langit & pola batik kawung (CSS/SVG inline di `SceneBackground.vue`) | **Placeholder sementara** (Fase 5b): gradien krem hangat berawan + noise SVG + motif geometris kawung tipis di bagian atas. Belum ada aset raster/SVG gratis berlisensi jelas untuk A2/langit; dibuat sementara dengan CSS/SVG agar komposisi hero sesuai palet terang referensi sebelum mencari aset final. |
 
 Placeholder Fase 4 (`src/assets/placeholders/*.svg`) sudah dihapus dan diganti aset asli di Fase 5.
