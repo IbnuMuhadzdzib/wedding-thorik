@@ -106,6 +106,6 @@ Placeholder Fase 4 (`src/assets/placeholders/*.svg`) sudah dihapus dan diganti a
 
 | File | Ukuran | Durasi | Bitrate & format teknis | Sumber | Lisensi | `licenseCleared` |
 |---|---|---|---|---|---|---|
-| `src/assets/bgm/backsound.mp3` | 3,34 MiB (3.503.146 byte, < 4 MB) | 216,41 dtk (3 mnt 36 dtk) | ~129,5 kbps (stream AAC-LC 128,3 kbps, 44,1 kHz stereo dalam kontainer MP4/ISO berekstensi `.mp3`) | belum diisi user | belum dicek | ❌ (`false` — menahan `npm run check:assets`) |
+| `src/assets/bgm/backsound.mp3` | 3,34 MiB (3.503.146 byte, < 4 MB) | 216,41 dtk (3 mnt 36 dtk) | ~129,5 kbps (stream AAC-LC 128,3 kbps, 44,1 kHz stereo dalam kontainer MP4/ISO berekstensi `.mp3`) | Disediakan user (`src/assets/bgm/backsound.mp3`) | Dikonfirmasi user bebas hak cipta / aman untuk dipakai langsung | ✅ (`true`) |
 
-> Catatan: selama sumber dan lisensi `backsound.mp3` belum diisi dan dikonfirmasi bebas royalti/berlisensi jelas, `npm run check:assets` akan menahan deploy.
+> Catatan: `bgm-backsound` sudah lolos gate `npm run check:assets`. Gate saat ini masih tertahan oleh 4 aset gambar ber-watermark di tabel atas.

@@ -52,7 +52,7 @@ Status yang digunakan:
 | `footerCredit` | Teks kredit footer | perlu dikonfirmasi |
 | `music.enabled` / `music.title` / `music.artist` | Pengaturan musik latar, judul, dan artis (file di `src/assets/bgm/`) | belum dari klien |
 | `siteUrl` | Domain publik undangan untuk `/generator` dan `og:url` | belum dari klien |
-| `whatsappTemplate` | Template pesan WhatsApp bernuansa islami di `/generator` | perlu dikonfirmasi |
+| `whatsappTemplate` | Template pesan WhatsApp sementara (dummy bernuansa islami untuk uji `/generator`) | perlu dikonfirmasi |
 
 ## Status Section (`sections[]`)
 

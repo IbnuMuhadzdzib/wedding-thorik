@@ -279,6 +279,7 @@ export const audioAssets = [
   {
     id: 'bgm-backsound',
     src: 'src/assets/bgm/backsound.mp3',
-    licenseCleared: false,
+    licenseCleared: true,
+    owner: 'user-confirmed-royalty-free',
   },
 ]
