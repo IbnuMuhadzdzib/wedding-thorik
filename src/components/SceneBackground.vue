@@ -8,6 +8,14 @@ import { computed, ref, watchEffect } from 'vue'
 import DecorLayer from './DecorLayer.vue'
 import { openSequence, type DecorItem } from '../config/openSequence'
 
+withDefaults(
+  defineProps<{
+    /** Renders the opening curtain trees/banana layers while the cover/sequence is active. */
+    showCurtain?: boolean
+  }>(),
+  { showCurtain: false },
+)
+
 const devItems = ref<DecorItem[] | null>(null)
 const devSelectedId = ref<string | null>(null)
 const devEditMode = ref(false)
@@ -115,6 +123,10 @@ function handlePointerUp(): void {
       :item="item"
       :selected="devEditMode && item.id === devSelectedId"
     />
+
+    <template v-if="showCurtain">
+      <DecorLayer v-for="item in openSequence.curtain" :key="item.id" :item="item" />
+    </template>
   </div>
 </template>
 

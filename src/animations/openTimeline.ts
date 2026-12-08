@@ -62,6 +62,7 @@ export function buildReducedTimeline(options: {
 }): gsap.core.Timeline {
   const master = gsap.timeline({ paused: true, onComplete: options.onComplete })
 
+  master.set('[data-seq^="curtain-"]', { opacity: 0 }, 0)
   master.to('[data-seq="cover"]', { opacity: 0, duration: 0.6, ease: 'power2.out' }, 0)
   master.fromTo(
     '[data-seq="content"]',

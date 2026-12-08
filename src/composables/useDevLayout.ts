@@ -8,6 +8,10 @@ import { ref } from 'vue'
 import bloomLeft from '../assets/scene/flower-1.webp'
 import bloomCenter from '../assets/scene/flower-2.webp'
 import bloomRight from '../assets/scene/flower-3.webp'
+import bloomLily from '../assets/scene/flower-4.webp'
+import bloomCluster from '../assets/scene/flower-5.webp'
+import bloomCream from '../assets/scene/flower-7.webp'
+import bloomDahlia from '../assets/scene/flower-8.webp'
 import jogloScene from '../assets/scene/joglo.webp'
 import farTree2 from '../assets/scene/tree-2.webp'
 import farTree3 from '../assets/scene/tree-3.webp'
@@ -15,6 +19,10 @@ import midTree5 from '../assets/scene/tree-5.webp'
 import midTree6 from '../assets/scene/tree-6.webp'
 import midTree7 from '../assets/scene/tree-7.webp'
 import banana from '../assets/scene/tree-8.webp'
+import canopyLush from '../assets/scene/tree-9.webp'
+import canopyDeep from '../assets/scene/tree-10.webp'
+import canopyMaroon from '../assets/scene/tree-11.webp'
+import canopyGold from '../assets/scene/tree-12.webp'
 import { openSequence, type DecorItem } from '../config/openSequence'
 
 const SRC_TO_IDENT = new Map<string, string>([
@@ -25,9 +33,17 @@ const SRC_TO_IDENT = new Map<string, string>([
   [midTree6, 'midTree6'],
   [midTree7, 'midTree7'],
   [banana, 'banana'],
+  [canopyLush, 'canopyLush'],
+  [canopyDeep, 'canopyDeep'],
+  [canopyMaroon, 'canopyMaroon'],
+  [canopyGold, 'canopyGold'],
   [bloomLeft, 'bloomLeft'],
   [bloomCenter, 'bloomCenter'],
   [bloomRight, 'bloomRight'],
+  [bloomLily, 'bloomLily'],
+  [bloomCluster, 'bloomCluster'],
+  [bloomCream, 'bloomCream'],
+  [bloomDahlia, 'bloomDahlia'],
 ])
 
 function cloneScene(list: DecorItem[]): DecorItem[] {

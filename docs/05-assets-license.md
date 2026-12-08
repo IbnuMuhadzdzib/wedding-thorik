@@ -41,6 +41,14 @@ Alur: `assets-source/` → `scripts/assets.config.mjs` (ukuran target, grading, 
 | `flower-3.png` | 2500×2500 | ya | Bunga ungu (2500², 6,25 MP — di-resize ke 700 px). **Watermark Vecteezy**. | sumber: belum diisi user · **belum dicek** · **watermark** |
 | `tree-1.png` | 360×360 | ya | **Cadangan**, tidak dipakai. Bersih. | sumber: belum diisi user · **belum dicek** |
 | `tree-4.png` | 360×360 | ya | **Tidak dipakai** (ada ayunan). Bersih. | sumber: belum diisi user · **belum dicek** |
+| `tree-9.png` | 2500×2500 | ya | Pohon rimbun ungu. **Ada watermark "pngtree"** (diagonal berulang, tidak dihapus). | sumber: belum diisi user · **belum dicek** · **watermark** |
+| `tree-10.png` | 735×760 | ya | Pohon rimbun hijau berbunga ungu, bersih. | sumber: belum diisi user · **belum dicek** |
+| `tree-11.webp` | 980×980 | ya | Pohon merah, bersih. | sumber: belum diisi user · **belum dicek** |
+| `tree-12.webp` | 980×980 | ya | Pohon biru, bersih. Di-grade ke krem-emas lembut. | sumber: belum diisi user · **belum dicek** |
+| `flower-4.webp` | 350×350 | ya | Lily pink bertangkai, bersih. | sumber: belum diisi user · **belum dicek** |
+| `flower-5.webp` | 625×350 | ya | Kluster bunga blush tepi bawah datar, bersih. | sumber: belum diisi user · **belum dicek** |
+| `flower-7.webp` | 980×980 | ya | Bunga 3 kuntum biru, bersih. Di-grade ke krem-blush hangat. | sumber: belum diisi user · **belum dicek** |
+| `flower-8.png` | 2362×2362 | ya | Dahlia merah besar, bersih. Di-grade ke maroon tua. | sumber: belum diisi user · **belum dicek** |
 
 ### Aset terpakai (output produksi)
 
@@ -57,6 +65,14 @@ Alur: `assets-source/` → `scripts/assets.config.mjs` (ukuran target, grading, 
 | `flower-1` | `flower-1.webp` | 370×700 | 0,26 | brightness 0,62 · sat 0,90 | mawar depan kiri (z 16) | ✅ |
 | `flower-2` | `flower-2.webp` | 700×700 | 0,49 | brightness 0,96 | bunga depan tengah (z 16) | ❌ watermark |
 | `flower-3` | `flower-3.webp` | 700×700 | 0,49 | hue +62 (ungu → rose) | bunga depan kanan, dicermin (z 16) | ❌ watermark |
+| `flower-4` | `flower-4.webp` | 350×350 | 0,12 | brightness 0,88 · sat 0,84 | aksen lily samping bawah | ✅ |
+| `flower-5` | `flower-5.webp` | 625×350 | 0,22 | brightness 0,90 · sat 0,85 | kluster karpet bunga bawah | ✅ |
+| `flower-7` | `flower-7.webp` | 700×700 | 0,49 | hue +145 · sat 0,45 · tint krem-blush | aksen bunga krem-blush sisi & kanopi | ✅ |
+| `flower-8` | `flower-8.png` | 700×700 | 0,49 | hue −6 · sat 0,82 · brightness 0,60 | dahlia maroon tua foreground bawah | ✅ |
+| `tree-9` | `tree-9.webp` | 900×900 | 0,81 | hue +78 · sat 0,72 · brightness 0,78 · crop bawah 8% | kanopi maroon rimbun | ❌ watermark |
+| `tree-10` | `tree-10.webp` | 735×760 | 0,56 | sat 0,65 · brightness 0,82 · tint maroon 34% | kanopi belakang/tengah samping | ✅ |
+| `tree-11` | `tree-11.webp` | 850×850 | 0,72 | hue −10 · sat 0,74 · brightness 0,74 | kanopi maroon sudut & samping | ✅ |
+| `tree-12` | `tree-12.webp` | 850×850 | 0,72 | sat 0,22 · brightness 1,14 · tint `#dfc699` 62% | kanopi krem-emas samping atas | ✅ |
 | `joglo` | `joglo.webp` | 735×410 | 0,30 | fade bawah 8% (tepi keras) · tanpa perubahan warna | background utama (z 2) | ✅ |
 
 - Total payload scene **837 KB** (semua layer di-decode sebelum cover tampil), decode total **≈17 MB**, layer terbesar **1,21 MP** — di bawah batas 4 MP / ±60 MB.

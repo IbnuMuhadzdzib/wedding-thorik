@@ -101,6 +101,47 @@ export const assets = [
     grade: { saturation: 0.38, tint: { color: palette.sage, amount: 0.22 } },
   },
 
+  // --- New trees & canopies (Fase 5b expansion) ---
+  {
+    id: 'tree-9',
+    src: 'tree-9.png',
+    targetHeight: 900,
+    licenseCleared: false, // WATERMARK (pngtree)
+    stage: 'critical',
+    alphaThreshold: 8,
+    cropBottom: 0.08,
+    fadeBottom: 0.1,
+    grade: { hue: 78, saturation: 0.72, brightness: 0.78 },
+  },
+  {
+    id: 'tree-10',
+    src: 'tree-10.png',
+    targetHeight: 760,
+    licenseCleared: true,
+    stage: 'critical',
+    alphaThreshold: 8,
+    grade: { saturation: 0.65, brightness: 0.82, tint: { color: palette.maroon, amount: 0.34 } },
+  },
+  {
+    id: 'tree-11',
+    src: 'tree-11.webp',
+    targetHeight: 850,
+    licenseCleared: true,
+    stage: 'critical',
+    alphaThreshold: 6,
+    grade: { hue: -10, saturation: 0.74, brightness: 0.74 },
+  },
+  {
+    id: 'tree-12',
+    src: 'tree-12.webp',
+    targetHeight: 850,
+    licenseCleared: true,
+    stage: 'critical',
+    alphaThreshold: 6,
+    // Desaturated warm cream-gold foliage for upper-side framing.
+    grade: { saturation: 0.22, brightness: 1.14, tint: { color: '#dfc699', amount: 0.62 } },
+  },
+
   // --- Flowers (front, along the bottom) ---
   {
     id: 'flower-1',
@@ -128,6 +169,44 @@ export const assets = [
     stage: 'critical',
     alphaThreshold: 6,
     grade: { hue: 62 },
+  },
+  {
+    id: 'flower-4',
+    src: 'flower-4.webp',
+    targetHeight: null, // 350px source
+    licenseCleared: true,
+    stage: 'critical',
+    alphaThreshold: 6,
+    grade: { brightness: 0.88, saturation: 0.84 },
+  },
+  {
+    id: 'flower-5',
+    src: 'flower-5.webp',
+    targetHeight: null, // 625x350 cluster
+    licenseCleared: true,
+    stage: 'critical',
+    alphaThreshold: 6,
+    grade: { brightness: 0.9, saturation: 0.85 },
+  },
+  {
+    id: 'flower-7',
+    src: 'flower-7.webp',
+    targetHeight: 700,
+    licenseCleared: true,
+    stage: 'critical',
+    alphaThreshold: 6,
+    // Shift blue -> soft warm cream-blush for side accents.
+    grade: { hue: 145, saturation: 0.45, brightness: 1.04, tint: { color: '#e8d7ca', amount: 0.28 } },
+  },
+  {
+    id: 'flower-8',
+    src: 'flower-8.png',
+    targetHeight: 700,
+    licenseCleared: true,
+    stage: 'critical',
+    alphaThreshold: 6,
+    // Deep maroon dahlia for dark foreground contrast.
+    grade: { hue: -6, saturation: 0.82, brightness: 0.6 },
   },
 
   // --- Joglo (background scene) ---

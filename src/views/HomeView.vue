@@ -117,7 +117,7 @@ onBeforeUnmount(unlock)
   <Loader v-if="phase === 'loading'" />
 
   <div v-else class="invitation" :class="{ 'is-opening': isOpening }">
-    <SceneBackground />
+    <SceneBackground :show-curtain="showOpenSequence" />
 
     <main class="content" :inert="phase !== 'content' || undefined" data-seq="content">
       <section ref="heroRef" class="content__hero" tabindex="-1">
@@ -294,9 +294,11 @@ onBeforeUnmount(unlock)
 <style>
 /* will-change only while the sequence is animating (removed when it completes). */
 .is-opening [data-seq='scene'],
-.is-opening [data-seq='growth'],
-.is-opening [data-seq='foliage-left'],
-.is-opening [data-seq='foliage-right'],
+.is-opening [data-seq='far'],
+.is-opening [data-seq='mid'],
+.is-opening [data-seq='banana'],
+.is-opening [data-seq='flowers'],
+.is-opening [data-seq^='curtain-'],
 .is-opening [data-seq='cover'],
 .is-opening [data-seq='content'] {
   will-change: transform, opacity;

@@ -45,7 +45,7 @@ function finish(): void {
   master.value?.timeScale(1)
   // Drop inline leftovers so the end state equals the hero's natural state.
   gsap.set(
-    '[data-seq="scene"], [data-seq="growth"], [data-seq="content"], [data-seq="content"] .content__hero > *',
+    '[data-seq="scene"], [data-seq="far"], [data-seq="mid"], [data-seq="banana"], [data-seq="flowers"], [data-seq="content"], [data-seq="content"] .content__hero > *',
     { clearProps: 'transform,opacity' },
   )
   // Nothing left to reuse outside DEV (replay keeps it alive there).
