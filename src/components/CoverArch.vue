@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /**
- * Neutral arch placeholder with the couple's monogram (composition option A).
- * Drawn with plain SVG; the real botanical asset arrives in the sourcing phase.
+ * Botanical arch monogram frame for the cream cover card (no people/couple illustration).
  */
 defineProps<{
   initials: string
@@ -10,9 +9,34 @@ defineProps<{
 
 <template>
   <div class="arch">
-    <svg class="arch__svg" viewBox="0 0 200 260" role="presentation" aria-hidden="true">
-      <path class="arch__shell" d="M8 252 V112 A92 92 0 0 1 192 112 V252 Z" />
-      <path class="arch__inner" d="M22 238 V114 A78 78 0 0 1 178 114 V238 Z" />
+    <svg class="arch__svg" viewBox="0 0 200 245" role="presentation" aria-hidden="true">
+      <defs>
+        <linearGradient id="arch-card-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8b2d3c" />
+          <stop offset="100%" stop-color="#641f2b" />
+        </linearGradient>
+      </defs>
+      <path
+        class="arch__outer"
+        d="M8 237 V104 A92 92 0 0 1 192 104 V237 Z"
+        fill="none"
+        stroke="#9c7d4d"
+        stroke-width="1.5"
+      />
+      <path
+        class="arch__inner"
+        d="M16 229 V106 A84 84 0 0 1 184 106 V229 Z"
+        fill="url(#arch-card-fill)"
+      />
+      <!-- Minimal botanical leaf flourishes at the base -->
+      <path
+        d="M52 214 Q74 198 100 212 Q126 198 148 214"
+        fill="none"
+        stroke="#e7c6be"
+        stroke-width="1.2"
+        opacity="0.7"
+      />
+      <circle cx="100" cy="212" r="2.2" fill="#f3e3d3" opacity="0.85" />
     </svg>
     <span class="arch__monogram">{{ initials }}</span>
   </div>
@@ -21,7 +45,7 @@ defineProps<{
 <style scoped>
 .arch {
   position: relative;
-  width: min(15rem, 62vw);
+  width: min(11.5rem, 48vw);
 }
 
 .arch__svg {
@@ -30,27 +54,16 @@ defineProps<{
   height: auto;
 }
 
-.arch__shell {
-  fill: rgba(255, 255, 255, 0.04);
-  stroke: var(--color-blush);
-  stroke-width: 1.5;
-}
-
-.arch__inner {
-  fill: var(--gradient-card);
-  opacity: 0.32;
-}
-
 .arch__monogram {
   position: absolute;
   left: 50%;
-  top: 56%;
+  top: 52%;
   transform: translate(-50%, -50%);
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(2rem, 12vw, 3rem);
-  color: var(--color-on-dark);
-  letter-spacing: 0.02em;
+  font-size: clamp(2rem, 10vw, 2.75rem);
+  color: #f3e3d3;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 </style>
