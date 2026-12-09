@@ -5,7 +5,7 @@ import bloomCream from '../assets/scene/flower-7.webp'
 import bloomDahlia from '../assets/scene/flower-8.webp'
 import canopy2 from '../assets/scene/canopy-2.webp'
 import { scheduleTargetISO, type Schedule } from '../data/invitation'
-import { formatDayMonthYearID, formatScheduleTimeID, formatWeekdayID } from '../utils/datetime'
+import { formatDayMonthYearID, formatScheduleClockID, formatWeekdayID } from '../utils/datetime'
 
 const props = defineProps<{
   schedule: Schedule
@@ -14,7 +14,7 @@ const props = defineProps<{
 const targetISO = computed(() => scheduleTargetISO(props.schedule))
 const weekday = computed(() => formatWeekdayID(targetISO.value))
 const fullDate = computed(() => formatDayMonthYearID(targetISO.value))
-const timeRange = computed(() => formatScheduleTimeID(props.schedule))
+const clock = computed(() => formatScheduleClockID(props.schedule))
 </script>
 
 <template>
@@ -79,7 +79,7 @@ const timeRange = computed(() => formatScheduleTimeID(props.schedule))
       <div class="event-card__when" data-reveal="up" data-reveal-stagger="1">
         <p class="event-card__weekday">{{ weekday }}</p>
         <p class="event-card__date">{{ fullDate }}</p>
-        <p v-if="timeRange" class="event-card__time">{{ timeRange }}</p>
+        <p v-if="clock" class="event-card__time">{{ clock }}</p>
       </div>
 
       <div class="event-card__divider" aria-hidden="true" data-reveal="scale" data-reveal-stagger="2">

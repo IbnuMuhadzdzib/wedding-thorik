@@ -10,7 +10,8 @@ import canopyMaroon from '../assets/scene/tree-11.webp'
 import canopyGold from '../assets/scene/tree-12.webp'
 import banana from '../assets/scene/tree-8.webp'
 import CoverArch from './CoverArch.vue'
-import { invitation } from '../data/invitation'
+import { invitation, invitationLabel } from '../data/invitation'
+import { parseEventFilter } from '../utils/guest'
 
 withDefaults(
   defineProps<{
@@ -28,6 +29,9 @@ defineEmits<{
 const couple = computed(
   () => `${invitation.groom.nickname} & ${invitation.bride.nickname}`,
 )
+
+// Document label follows the invitation kind from `?e=`.
+const label = invitationLabel(parseEventFilter(window.location.search))
 
 // Initials come from the couple nicknames in invitation.ts (never hardcoded text).
 const initials = computed(() => {
@@ -63,7 +67,7 @@ const initials = computed(() => {
     <div class="cover__card">
       <CoverArch :initials="initials" />
 
-      <p class="cover__eyebrow">The Wedding of</p>
+      <p class="cover__eyebrow">{{ label }}</p>
       <h1 class="cover__names">{{ couple }}</h1>
 
       <p class="cover__to">Kepada Yth. Bapak/Ibu/Saudara/i</p>

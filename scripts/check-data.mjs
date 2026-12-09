@@ -180,7 +180,14 @@ if (!invitation.music.title?.trim()) warnings.push('music.title (kosong)')
 if (!invitation.music.artist?.trim()) warnings.push('music.artist (kosong)')
 
 if (!invitation.siteUrl?.trim()) warnings.push('siteUrl (kosong — generator memakai origin aktif & og:url menunggu domain)')
-if (!invitation.whatsappTemplate?.length) warnings.push('whatsappTemplate (kosong)')
+for (const filter of ['akad', 'resepsi', 'both']) {
+  const variant = invitation.whatsappTemplates?.[filter]
+  if (!variant?.lines?.length) {
+    warnings.push(`whatsappTemplates.${filter} (kosong)`)
+  } else if (variant.temporary) {
+    warnings.push(`whatsappTemplates.${filter} (template sementara — teks klien belum ada)`)
+  }
+}
 
 const disabledSections = invitation.sections.filter((s) => !s.enabled).map((s) => s.id)
 if (disabledSections.length) {

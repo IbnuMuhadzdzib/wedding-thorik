@@ -28,4 +28,6 @@
   --font-script: "Pinyon Script", "Pinyon Script Fallback", "Times New Roman", cursive;    /* event titles */
   --font-serif: "Cormorant Infant", "Cormorant Infant Fallback", "Times New Roman", serif; /* dates */
   --font-body: Poppins, "Poppins Fallback", Arial, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Arabic (Quranic) text only; self-hosted subset, see src/styles/fonts.css. */
+  --font-arabic: "Amiri Quran", "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
 }

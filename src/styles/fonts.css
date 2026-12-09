@@ -84,6 +84,21 @@
     U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/*
+ * Arabic (Quranic) subset — self-hosted, font-display: swap.
+ * Contains only the code points present in src/data/invitation.ts
+ * (see scripts/build-arabic-font.mjs); the unicode-range keeps it off the
+ * critical path, so it downloads only when Arabic glyphs actually render.
+ */
+@font-face {
+  font-family: "Amiri Quran";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/amiri-quran-subset.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
 /* --- Metric-compatible fallbacks (generated with Capsize) --- */
 
 @font-face {

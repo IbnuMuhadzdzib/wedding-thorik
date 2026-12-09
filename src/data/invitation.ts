@@ -10,6 +10,8 @@
  * See docs/04-data-status.md for field completeness and client confirmation items.
  */
 
+import type { EventFilter } from '../utils/guest.ts'
+
 export type GiftType = 'bank' | 'ewallet'
 
 export interface Parent {
@@ -73,6 +75,61 @@ export interface Verse {
   source: string
 }
 
+/**
+ * Verbatim client invitation copy (Indonesian + Arabic). Single source for the
+ * invitation page sections and the WhatsApp message templates.
+ */
+export interface InvitationCopy {
+  /** Basmalah (Arabic, verbatim). */
+  bismillah: string
+  /** Opening salam. */
+  salamOpening: string
+  /** Closing salam. */
+  salamClosing: string
+  /** Document label for an akad-only invitation. */
+  akadLabel: string
+  /** Document label for every invitation kind other than akad. */
+  generalLabel: string
+  /** Lead-in line above the Quran verse. */
+  verseIntro: string
+  /** Invitation paragraph for the akad variant. */
+  akadIntro: string
+  /** Honor paragraph for the akad variant (page closing + message). */
+  akadClosing: string
+  /** Thank-you paragraph. */
+  thanks: string
+  /** Sign-off label. */
+  signOff: string
+  /** Signatory group line. */
+  signatory: string
+}
+
+/**
+ * A line (or block of lines) added by the agent on top of the client copy.
+ * Kept separate so the client's own words stay untouched in `lines`.
+ */
+export interface WhatsAppTemplateAddition {
+  /** Insert relative to the anchor line. */
+  placement: 'before' | 'after'
+  /** Exact line in `lines` (compared trimmed) the addition is anchored to. */
+  anchor: string
+  /** Inserted lines; placeholders are allowed. */
+  lines: string[]
+  /** Why the agent added this. */
+  note: string
+}
+
+export interface WhatsAppTemplateVariant {
+  /** Message lines (client copy, with placeholders for data-driven values). */
+  lines: string[]
+  /** Lines the agent added; never part of the client's copy. */
+  agentAdditions?: WhatsAppTemplateAddition[]
+  /** True while the client copy for this variant is still pending. */
+  temporary?: boolean
+}
+
+export type WhatsAppTemplates = Record<EventFilter, WhatsAppTemplateVariant>
+
 export interface Music {
   /** Set false to disable and hide music toggle even when audio files exist in src/assets/bgm/. */
   enabled?: boolean
@@ -107,7 +164,6 @@ export interface Invitation {
   siteUrl: string
   /** Canonical primary wedding datetime (ISO 8601 +07:00). */
   weddingDateISO: string
-  eyebrow: string
   hashtag: string
   groom: Person
   bride: Person
@@ -136,10 +192,12 @@ export interface Invitation {
   closing: string
   footerCredit: string
   music: Music
-  /** Default WhatsApp invitation message template (array of lines with placeholders). */
-  whatsappTemplate: string[]
   /** Ordered section list; toggle `enabled` to show/hide a section. */
   sections: SectionConfig[]
+  /** Verbatim client copy shared by page sections and message templates. */
+  copy: InvitationCopy
+  /** Per-invitation-kind WhatsApp message templates. */
+  whatsappTemplates: WhatsAppTemplates
 }
 
 export function buildGoogleMapsUrl(name: string, address: string): string {
@@ -152,6 +210,43 @@ export function scheduleTargetISO(schedule: Pick<Schedule, 'dateISO' | 'startTim
   return `${schedule.dateISO}T${time}:00+07:00`
 }
 
+/** Renders a parent name, prefixing "Alm." when marked as deceased. */
+export function formatParentName(parent: Parent): string {
+  return parent.deceased ? `Alm. ${parent.name}` : parent.name
+}
+
+/** e.g. "Alm. Bapak Sutan Dewantara & Ibu Komariyah" */
+export function formatParents(person: Person): string {
+  return `${formatParentName(person.father)} & ${formatParentName(person.mother)}`
+}
+
+/**
+ * Expands a template variant into concrete message lines by inserting the
+ * agent additions around their anchor lines. Keeps the client copy untouched.
+ */
+export function expandWhatsAppTemplate(variant: WhatsAppTemplateVariant): string[] {
+  const lines = [...variant.lines]
+  for (const addition of variant.agentAdditions ?? []) {
+    const index = lines.findIndex((line) => line.trim() === addition.anchor.trim())
+    if (index === -1) continue
+    lines.splice(addition.placement === 'before' ? index : index + 1, 0, ...addition.lines)
+  }
+  return lines
+}
+
+/** Default (unedited) template text for one invitation kind. */
+export function defaultWhatsAppTemplate(filter: EventFilter): string {
+  return expandWhatsAppTemplate(invitation.whatsappTemplates[filter]).join('\n')
+}
+
+/**
+ * Document label for a given invitation kind: the akad label only for `?e=akad`,
+ * the general label otherwise.
+ */
+export function invitationLabel(filter: EventFilter): string {
+  return filter === 'akad' ? invitation.copy.akadLabel : invitation.copy.generalLabel
+}
+
 const akadVenueName = 'KUA Tajurhalang'
 const akadVenueAddress = 'Jl Cendrawasih No 17, Kecamatan Tajurhalang, Kabupaten Bogor'
 
@@ -162,7 +257,7 @@ const receptionVenueAddress =
 const akadSchedule: Schedule = {
   label: 'Akad Nikah',
   dateISO: '2026-12-21',
-  startTime: '',
+  startTime: '10:00',
   endTime: '',
   venue: {
     name: akadVenueName,
@@ -171,10 +266,125 @@ const akadSchedule: Schedule = {
   },
 }
 
+/**
+ * Client copy for the akad invitation, verbatim (see docs/04-data-status.md).
+ * Values that also live in the structured data use placeholders so the rendered
+ * output stays identical while the source values stay in one place.
+ */
+const copy: InvitationCopy = {
+  bismillah: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+  salamOpening: "Assalamu'alaikum Warahmatullahi Wabarakatuh.",
+  salamClosing: "Wassalamu'alaikum Warahmatullahi Wabarakatuh.",
+  akadLabel: 'UNDANGAN AKAD NIKAH',
+  generalLabel: 'UNDANGAN PERNIKAHAN',
+  verseIntro: "Allah Subhanahu wa Ta'ala berfirman:",
+  akadIntro:
+    "Dengan memohon rahmat dan ridha Allah Subhanahu wa Ta'ala, kami bermaksud menyelenggarakan akad nikah putra-putri kami:",
+  akadClosing:
+    'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir untuk menyaksikan prosesi akad nikah serta memberikan doa restu kepada kedua mempelai.',
+  thanks: 'Atas kehadiran dan doa restunya, kami mengucapkan terima kasih.',
+  signOff: 'Hormat kami,',
+  signatory: 'Keluarga Besar',
+}
+
+/** Placeholder copy still used by the variants whose client text has not arrived. */
+function createTemporaryTemplate(): WhatsAppTemplateVariant {
+  return {
+    temporary: true,
+    lines: [
+      'Assalamu’alaikum Warahmatullahi Wabarakatuh.',
+      '',
+      'Kepada Yth. *{{nama}}*,',
+      '',
+      'Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami, *{{mempelai}}*:',
+      '',
+      '{{acara}}',
+      '',
+      'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu. Informasi lengkap dan konfirmasi kehadiran dapat diakses melalui tautan berikut:',
+      '',
+      '{{link}}',
+      '',
+      'Wassalamu’alaikum Warahmatullahi Wabarakatuh.',
+    ],
+  }
+}
+
+/**
+ * Akad message = the client's copy verbatim, plus two mandatory agent additions
+ * (kept in `agentAdditions`, never mixed into `lines`).
+ */
+const akadWhatsappTemplate: WhatsAppTemplateVariant = {
+  // The "Tempat" name/address below mirror the client's own message wording, which is
+  // intentionally shorter than the akad card address (see docs/04 confirmation item).
+  lines: [
+    '{{bismillah}}',
+    '',
+    '{{label}}',
+    '',
+    '{{salamPembuka}}',
+    '',
+    '{{pembuka}}',
+    '',
+    '{{namaPria}}',
+    '',
+    'Putra dari',
+    '{{orangtuaPria}}',
+    '',
+    '&',
+    '',
+    '{{namaWanita}}',
+    '',
+    'Putri dari',
+    '{{orangtuaWanita}}',
+    '',
+    'InsyaAllah, akad nikah akan dilaksanakan pada:',
+    '',
+    '📅 Hari/Tanggal: {{tanggal}}',
+    '',
+    '🕙 Waktu: Pukul {{waktu}}',
+    '',
+    '📍 Tempat:',
+    'KUA Tajurhalang',
+    'Jl. Cendrawasih No. 17, Tajurhalang, Bogor.',
+    '',
+    '{{ayatIntro}}',
+    '',
+    '{{ayat}}',
+    '',
+    '"{{terjemahan}}"',
+    '',
+    '({{rujukan}})',
+    '',
+    '{{penutup}}',
+    '',
+    '{{terimaKasih}}',
+    '',
+    '{{salamPenutup}}',
+    '',
+    '{{hormatKami}}',
+    '',
+    '{{penandatangan}}',
+    '{{mempelaiLengkap}}',
+  ],
+  agentAdditions: [
+    {
+      placement: 'after',
+      anchor: '{{salamPembuka}}',
+      lines: ['', 'Kepada Yth. *{{nama}}*,'],
+      note: 'Sapaan tamu sesuai permintaan agen (bukan bagian dari teks klien).',
+    },
+    {
+      placement: 'before',
+      anchor: '{{terimaKasih}}',
+      lines: ['{{link}}', ''],
+      note: 'Tautan undangan pada barisnya sendiri, tepat sebelum kalimat terima kasih (bukan bagian dari teks klien).',
+    },
+  ],
+}
+
 export const invitation: Invitation = {
   siteUrl: '',
   weddingDateISO: scheduleTargetISO(akadSchedule),
-  eyebrow: 'The Wedding of',
   hashtag: '',
 
   groom: {
@@ -243,10 +453,10 @@ export const invitation: Invitation = {
   verse: {
     title: 'WITH LOVE',
     arabic:
-      'وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً',
+      'وَمِنْ اٰيٰتِهٖٓ اَنْ خَلَقَ لَكُمْ مِّنْ اَنْفُسِكُمْ اَزْوَاجًا لِّتَسْكُنُوْٓا اِلَيْهَا وَجَعَلَ بَيْنَكُمْ مَّوَدَّةً وَّرَحْمَةً ۗ اِنَّ فِيْ ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يَّتَفَكَّرُوْنَ',
     translation:
-      'Dan di antara tanda-tanda (kebesaran)-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang. Sungguh, pada yang demikian itu benar-benar terdapat tanda-tanda (kebesaran Allah) bagi kaum yang berpikir.',
-    source: 'QS. Ar-Rum : 21',
+      'Dan di antara tanda-tanda (kebesaran)-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.',
+    source: 'QS. Ar-Rum: 21',
   },
 
   doa: {
@@ -272,21 +482,13 @@ export const invitation: Invitation = {
   // Title and artist stay empty until confirmed by client; audio loads from src/assets/bgm/.
   music: { enabled: true, src: '', title: '', artist: '' },
 
-  whatsappTemplate: [
-    'Assalamu’alaikum Warahmatullahi Wabarakatuh.',
-    '',
-    'Kepada Yth. *{{nama}}*,',
-    '',
-    'Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami, *{{mempelai}}*:',
-    '',
-    '{{acara}}',
-    '',
-    'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu. Informasi lengkap dan konfirmasi kehadiran dapat diakses melalui tautan berikut:',
-    '',
-    '{{link}}',
-    '',
-    'Wassalamu’alaikum Warahmatullahi Wabarakatuh.',
-  ],
+  whatsappTemplates: {
+    akad: akadWhatsappTemplate,
+    both: createTemporaryTemplate(),
+    resepsi: createTemporaryTemplate(),
+  },
+
+  copy,
 
   sections: [
     { id: 'hero', enabled: true },

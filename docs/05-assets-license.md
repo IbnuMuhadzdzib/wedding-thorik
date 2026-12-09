@@ -15,9 +15,12 @@ Semua font di-host sendiri (`src/assets/fonts/`), subset **Latin**, diambil dari
 | `poppins-400.woff2` | Poppins 400 | Indian Type Foundry (Jonny Pinhorn) | OFL 1.1 | https://fonts.google.com/specimen/Poppins | 2026-12-07 | Subset Latin |
 | `poppins-500.woff2` | Poppins 500 | Indian Type Foundry (Jonny Pinhorn) | OFL 1.1 | https://fonts.google.com/specimen/Poppins | 2026-12-07 | Subset Latin |
 | `poppins-600.woff2` | Poppins 600 | Indian Type Foundry (Jonny Pinhorn) | OFL 1.1 | https://fonts.google.com/specimen/Poppins | 2026-12-07 | Subset Latin |
+| `amiri-quran-subset.woff2` | Amiri Quran 400 | Khaled Hosny (Amiri Project) | OFL 1.1 | https://fonts.google.com/specimen/Amiri+Quran | 2026-12-09 | Subset **Arab**: hanya code point Arab yang muncul di `src/data/invitation.ts`, dibuat ulang dengan `npm run fonts:arabic` (`scripts/build-arabic-font.mjs`, memakai parameter `text=` Google Fonts dan memverifikasi `unicode-range` menutup semua karakter) |
 
 - Halaman lisensi teks: https://openfontlicense.org/
 - Atribusi tidak diwajibkan OFL, tetapi tetap dicatat di sini dan boleh dikredit di footer bila diinginkan.
+- Font Arab dipakai untuk ayat, bismillah, dan doa (`--font-arabic`), dimuat lewat `unicode-range` sehingga tidak menghambat paint pertama. Skrip build mencakup seluruh teks Arab di `invitation.ts`, jadi doa ikut tercakup saat data berubah.
+- Harakat diverifikasi visual lewat screenshot aplikasi pada DPR 2 (390 px mobile dan rail desktop): Amiri Quran terbaca, tidak terpotong, dengan `line-height` 2. Cakupan karakter juga diverifikasi programatik via `unicode-range` (`npm run fonts:arabic`).
 
 ## Aset gambar (Fase 5 — intake)
 

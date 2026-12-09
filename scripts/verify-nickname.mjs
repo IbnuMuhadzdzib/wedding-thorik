@@ -29,6 +29,16 @@ const forbiddenCouple = altNicknames.length
   ? new RegExp(`(?:${altPattern})\\s*&\\s*(?:${knownPattern})|(?:${knownPattern})\\s*&\\s*(?:${altPattern})`)
   : null
 
+// The sign-off renders the full names as one pair ("Ibnu Farhan Thorik & Nina Fitriani").
+// That is legitimate and must not be mistaken for a couple nickname pair.
+const fullNamePairs = [
+  `${invitation.groom.fullName} & ${invitation.bride.fullName}`,
+  `${invitation.bride.fullName} & ${invitation.groom.fullName}`,
+]
+function withoutFullNamePairs(text) {
+  return fullNamePairs.reduce((acc, pair) => acc.split(pair).join(' '), text)
+}
+
 const server = await createServer({
   root: process.cwd(),
   server: { port: 4199, strictPort: true },
@@ -73,12 +83,15 @@ try {
     }
 
     const homeText = await page.locator('body').innerText()
-    const homeMatch = forbiddenCouple ? homeText.match(forbiddenCouple) : null
+    const homeMatch = forbiddenCouple ? withoutFullNamePairs(homeText).match(forbiddenCouple) : null
     assert(
       !homeMatch,
       `${tag}: another couple nickname pair is rendered on / (${homeMatch?.[0] ?? ''})`,
     )
-    assert(homeText.includes(couple), `${tag}: canonical couple pair missing from /`)
+    assert(
+      canonicalNicknames.every((nickname) => homeText.includes(nickname)),
+      `${tag}: canonical couple nicknames missing from /`,
+    )
 
     await page.goto('http://localhost:4199/generator', { waitUntil: 'networkidle' })
     await page.waitForSelector('.gen-header__sub')
@@ -87,7 +100,9 @@ try {
       generatorText.includes(`Undangan ${couple}`),
       `${tag}: /generator header does not use "${couple}"`,
     )
-    const generatorMatch = forbiddenCouple ? generatorText.match(forbiddenCouple) : null
+    const generatorMatch = forbiddenCouple
+      ? withoutFullNamePairs(generatorText).match(forbiddenCouple)
+      : null
     assert(
       !generatorMatch,
       `${tag}: another couple nickname pair is rendered on /generator (${generatorMatch?.[0] ?? ''})`,

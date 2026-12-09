@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { inject, ref } from 'vue'
 
-import { invitation } from '../data/invitation'
-import { formatDateID } from '../utils/datetime'
+import { invitation, invitationLabel } from '../data/invitation'
+import { formatDateID, formatScheduleClockID } from '../utils/datetime'
+import { EVENT_FILTER_KEY } from '../utils/guest'
 
 const heroRef = ref<HTMLElement | null>(null)
+const eventFilter = inject(EVENT_FILTER_KEY, 'both')
+const label = invitationLabel(eventFilter)
 const weddingDate = formatDateID(invitation.weddingDateISO)
+const weddingClock = formatScheduleClockID(invitation.akad)
 
 function focus(): void {
   heroRef.value?.focus({ preventScroll: true })
@@ -16,7 +20,7 @@ defineExpose({ focus })
 
 <template>
   <section ref="heroRef" class="content__hero" tabindex="-1">
-    <p class="content__eyebrow">{{ invitation.eyebrow }}</p>
+    <p class="content__eyebrow">{{ label }}</p>
     <h1 class="content__names" :aria-label="`${invitation.groom.nickname} & ${invitation.bride.nickname}`">
       <span class="content__name">{{ invitation.groom.nickname }}</span>
       <span class="content__amp">&amp;</span>
@@ -24,6 +28,7 @@ defineExpose({ focus })
     </h1>
     <p v-if="invitation.hashtag" class="content__hashtag">{{ invitation.hashtag }}</p>
     <p class="content__date">{{ weddingDate }}</p>
+    <p v-if="weddingClock" class="content__time">{{ weddingClock }}</p>
     <div class="content__scroll-cue" aria-hidden="true">
       <svg width="10" height="14" viewBox="0 0 10 14" fill="none">
         <path
@@ -100,6 +105,15 @@ defineExpose({ focus })
 
 .content__date {
   margin: 2rem 0 0;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(1.05rem, 4.4cqw, 1.3rem);
+  letter-spacing: 0.08em;
+  color: var(--color-ink);
+}
+
+.content__time {
+  margin: 0.4rem 0 0;
   font-family: var(--font-serif);
   font-weight: 700;
   font-size: clamp(1.05rem, 4.4cqw, 1.3rem);

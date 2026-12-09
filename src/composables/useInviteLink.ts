@@ -1,4 +1,10 @@
-import { invitation, scheduleTargetISO, type Schedule } from '../data/invitation'
+import {
+  formatParents,
+  invitation,
+  invitationLabel,
+  scheduleTargetISO,
+  type Schedule,
+} from '../data/invitation'
 import { formatDateID, formatScheduleTimeID } from '../utils/datetime'
 import { GUEST_FALLBACK, sanitizeGuestName, type EventFilter } from '../utils/guest'
 
@@ -196,13 +202,36 @@ export function renderWhatsAppMessage(
   const couple = `${invitation.groom.nickname} & ${invitation.bride.nickname}`
   const coupleFull = `${invitation.groom.fullName} & ${invitation.bride.fullName}`
   const eventSummary = formatEventSummary(params.eventFilter)
+  const { copy, verse, akad } = invitation
 
-  return templateText
-    .replaceAll('{{nama}}', displayName)
-    .replaceAll('{{mempelai}}', couple)
-    .replaceAll('{{mempelaiLengkap}}', coupleFull)
-    .replaceAll('{{acara}}', eventSummary)
-    .replaceAll('{{link}}', params.link)
+  const tokens: Record<string, string> = {
+    nama: displayName,
+    link: params.link,
+    mempelai: couple,
+    mempelaiLengkap: coupleFull,
+    acara: eventSummary,
+    bismillah: copy.bismillah,
+    label: invitationLabel(params.eventFilter),
+    salamPembuka: copy.salamOpening,
+    salamPenutup: copy.salamClosing,
+    pembuka: copy.akadIntro,
+    ayatIntro: copy.verseIntro,
+    ayat: verse.arabic,
+    terjemahan: verse.translation,
+    rujukan: verse.source,
+    penutup: copy.akadClosing,
+    terimaKasih: copy.thanks,
+    hormatKami: copy.signOff,
+    penandatangan: copy.signatory,
+    namaPria: invitation.groom.fullName,
+    namaWanita: invitation.bride.fullName,
+    orangtuaPria: formatParents(invitation.groom),
+    orangtuaWanita: formatParents(invitation.bride),
+    tanggal: formatDateID(scheduleTargetISO(akad)),
+    waktu: formatScheduleTimeID(akad) ?? '',
+  }
+
+  return templateText.replace(/\{\{(\w+)\}\}/g, (match, key: string) => tokens[key] ?? match)
 }
 
 export function buildWhatsAppUrl(message: string, normalizedPhone?: string): string {

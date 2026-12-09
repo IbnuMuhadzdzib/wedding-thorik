@@ -3,17 +3,13 @@ import { ref } from 'vue'
 
 import BotanicalCrest from '../components/BotanicalCrest.vue'
 import { useReveal } from '../composables/useReveal'
-import { invitation, type Parent, type Person } from '../data/invitation'
+import { formatParents, invitation, type Person } from '../data/invitation'
 
 const sectionRef = ref<HTMLElement | null>(null)
 useReveal(sectionRef)
 
-function formatParent(parent: Parent): string {
-  return parent.deceased ? `Alm. ${parent.name}` : parent.name
-}
-
 function parentLine(person: Person): string {
-  return `${person.childOrderText} dari ${formatParent(person.father)} & ${formatParent(person.mother)}`
+  return `${person.childOrderText} dari ${formatParents(person)}`
 }
 </script>
 

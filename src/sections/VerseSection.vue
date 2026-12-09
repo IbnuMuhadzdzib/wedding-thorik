@@ -16,7 +16,18 @@ useReveal(sectionRef)
         <BotanicalCrest variant="crest" />
       </div>
 
-      <h2 id="verse-heading" class="verse-section__title" data-reveal="down" data-reveal-stagger="1">
+      <p
+        v-if="invitation.copy.bismillah"
+        class="verse-section__bismillah"
+        dir="rtl"
+        lang="ar"
+        data-reveal="up"
+        data-reveal-stagger="1"
+      >
+        {{ invitation.copy.bismillah }}
+      </p>
+
+      <h2 id="verse-heading" class="verse-section__title" data-reveal="down" data-reveal-stagger="2">
         {{ invitation.verse.title }}
       </h2>
 
@@ -26,16 +37,16 @@ useReveal(sectionRef)
         dir="rtl"
         lang="ar"
         data-reveal="up"
-        data-reveal-stagger="2"
+        data-reveal-stagger="3"
       >
         {{ invitation.verse.arabic }}
       </p>
 
-      <blockquote class="verse-section__quote" data-reveal="up" data-reveal-stagger="3">
+      <blockquote class="verse-section__quote" data-reveal="up" data-reveal-stagger="4">
         “{{ invitation.verse.translation }}”
       </blockquote>
 
-      <p class="verse-section__source" data-reveal="scale" data-reveal-stagger="4">
+      <p class="verse-section__source" data-reveal="scale" data-reveal-stagger="5">
         — {{ invitation.verse.source }} —
       </p>
     </div>
@@ -76,9 +87,17 @@ useReveal(sectionRef)
   color: var(--color-maroon);
 }
 
+.verse-section__bismillah {
+  margin: 0;
+  font-family: var(--font-arabic);
+  font-size: 1.5rem;
+  line-height: 2.2;
+  color: var(--color-maroon);
+}
+
 .verse-section__arabic {
   margin: 0;
-  font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+  font-family: var(--font-arabic);
   font-size: 1.35rem;
   line-height: 2;
   color: var(--color-maroon-deep);

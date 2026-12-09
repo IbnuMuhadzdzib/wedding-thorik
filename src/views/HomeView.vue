@@ -11,7 +11,7 @@ import { useAudio } from '../composables/useAudio'
 import { REVEAL_READY_KEY, REVEAL_ROOT_KEY } from '../composables/useReveal'
 import { useScrollLock } from '../composables/useScrollLock'
 import { criticalAssets } from '../config/openSequence'
-import { invitation, type SectionId } from '../data/invitation'
+import { invitation, invitationLabel, type SectionId } from '../data/invitation'
 import AkadSection from '../sections/AkadSection.vue'
 import ClosingSection from '../sections/ClosingSection.vue'
 import CoupleSection from '../sections/CoupleSection.vue'
@@ -88,6 +88,7 @@ const isOpening = ref(false)
 const hasOpened = ref(false)
 const guestName = getGuestName(window.location.search)
 const eventFilter = parseEventFilter(window.location.search)
+const label = invitationLabel(eventFilter)
 const coupleNames = `${invitation.groom.nickname} & ${invitation.bride.nickname}`
 const weddingDate = formatDayMonthYearID(invitation.weddingDateISO)
 
@@ -265,7 +266,7 @@ onBeforeUnmount(() => {
       <div class="decor-panel__veil"></div>
 
       <div class="decor-panel__caption">
-        <p class="decor-panel__eyebrow">{{ invitation.eyebrow }}</p>
+        <p class="decor-panel__eyebrow">{{ label }}</p>
         <p class="decor-panel__names">{{ coupleNames }}</p>
         <span class="decor-panel__rule"></span>
         <p class="decor-panel__date">{{ weddingDate }}</p>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 
 import BotanicalCrest from '../components/BotanicalCrest.vue'
 import Countdown from '../components/Countdown.vue'
@@ -10,6 +10,11 @@ import { EVENT_FILTER_KEY } from '../utils/guest'
 const sectionRef = ref<HTMLElement | null>(null)
 useReveal(sectionRef)
 const eventFilter = inject(EVENT_FILTER_KEY, 'both')
+
+// Akad guests get the client's akad invitation paragraph; other kinds keep the existing copy.
+const intro = computed(() =>
+  eventFilter === 'akad' ? invitation.copy.akadIntro : invitation.saveTheDateIntro,
+)
 </script>
 
 <template>
@@ -36,7 +41,7 @@ const eventFilter = inject(EVENT_FILTER_KEY, 'both')
       />
 
       <p class="save-date__intro" data-reveal="up" data-reveal-stagger="2">
-        {{ invitation.saveTheDateIntro }}
+        {{ intro }}
       </p>
     </div>
   </section>

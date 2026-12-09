@@ -1,15 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 
 import BotanicalCrest from '../components/BotanicalCrest.vue'
 import { useReveal } from '../composables/useReveal'
 import { invitation } from '../data/invitation'
+import { EVENT_FILTER_KEY } from '../utils/guest'
 
 const sectionRef = ref<HTMLElement | null>(null)
 useReveal(sectionRef)
+const eventFilter = inject(EVENT_FILTER_KEY, 'both')
 
-const coupleNames = computed(
-  () => `${invitation.groom.nickname} & ${invitation.bride.nickname}`,
+// Akad guests get the client's akad closing paragraph; other kinds keep the existing copy.
+const closingText = computed(() =>
+  eventFilter === 'akad' ? invitation.copy.akadClosing : invitation.closing,
+)
+const coupleFullNames = computed(
+  () => `${invitation.groom.fullName} & ${invitation.bride.fullName}`,
 )
 </script>
 
@@ -21,12 +27,18 @@ const coupleNames = computed(
       </div>
 
       <p class="closing-section__text" data-reveal="up" data-reveal-stagger="1">
-        {{ invitation.closing }}
+        {{ closingText }}
       </p>
 
-      <p class="closing-section__names" data-reveal="scale" data-reveal-stagger="2">
-        {{ coupleNames }}
+      <p class="closing-section__salam" data-reveal="up" data-reveal-stagger="2">
+        {{ invitation.copy.salamClosing }}
       </p>
+
+      <div class="closing-section__sign" data-reveal="scale" data-reveal-stagger="3">
+        <p class="closing-section__signoff">{{ invitation.copy.signOff }}</p>
+        <p class="closing-section__signature">{{ invitation.copy.signatory }}</p>
+        <p class="closing-section__names">{{ coupleFullNames }}</p>
+      </div>
     </div>
   </section>
 </template>
@@ -60,6 +72,30 @@ const coupleNames = computed(
   font-style: italic;
   font-size: 0.9375rem;
   line-height: 1.7;
+  color: var(--color-ink);
+}
+
+.closing-section__salam {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--color-ink);
+}
+
+.closing-section__sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.closing-section__signoff,
+.closing-section__signature {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  line-height: 1.6;
   color: var(--color-ink);
 }
 

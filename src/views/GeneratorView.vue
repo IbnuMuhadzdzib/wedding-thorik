@@ -10,7 +10,7 @@ import {
   parseBulkGuestLines,
   renderWhatsAppMessage,
 } from '../composables/useInviteLink'
-import { invitation } from '../data/invitation'
+import { defaultWhatsAppTemplate, invitation } from '../data/invitation'
 import { copyToClipboard } from '../utils/clipboard'
 import {
   GUEST_FALLBACK,
@@ -26,7 +26,17 @@ const STORAGE_RECENT_KEY = 'wedding_gen_recent_guests'
 const MAX_RECENT_GUESTS = 10
 
 const defaultDomain = invitation.siteUrl.trim() || window.location.origin
-const defaultTemplate = invitation.whatsappTemplate.join('\n')
+
+/** Default (unedited) template per invitation kind; each kind can be edited separately. */
+const defaultTemplates: Record<EventFilter, string> = {
+  akad: defaultWhatsAppTemplate('akad'),
+  both: defaultWhatsAppTemplate('both'),
+  resepsi: defaultWhatsAppTemplate('resepsi'),
+}
+
+function templateStorageKey(filter: EventFilter): string {
+  return `${STORAGE_TEMPLATE_KEY}_${filter}`
+}
 
 function readStorage(key: string): string | null {
   try {
@@ -87,7 +97,7 @@ function writeRecentGuests(list: string[]): void {
 
 const domainInput = ref(readStorage(STORAGE_DOMAIN_KEY) ?? defaultDomain)
 const eventFilter = ref<EventFilter>('both')
-const templateText = ref(readStorage(STORAGE_TEMPLATE_KEY) ?? defaultTemplate)
+const templateText = ref(readStorage(templateStorageKey('both')) ?? defaultTemplates.both)
 const activeTab = ref<'single' | 'bulk'>('single')
 const settingsOpen = ref(false)
 
@@ -108,7 +118,11 @@ const bulkCopiedKey = ref<string | null>(null)
 let bulkCopyTimer: number | null = null
 
 watch(domainInput, (val) => writeStorage(STORAGE_DOMAIN_KEY, val))
-watch(templateText, (val) => writeStorage(STORAGE_TEMPLATE_KEY, val))
+// Templates are per invitation kind: load the stored one (or its default) on switch.
+watch(eventFilter, (filter) => {
+  templateText.value = readStorage(templateStorageKey(filter)) ?? defaultTemplates[filter]
+})
+watch(templateText, (val) => writeStorage(templateStorageKey(eventFilter.value), val))
 watch(sentMap, (val) => writeSentMap(val), { deep: true })
 
 const domainCheck = computed(() => normalizeDomainInput(domainInput.value))
@@ -121,6 +135,11 @@ const eventFilterLabel = computed(() => {
   if (eventFilter.value === 'resepsi') return 'Resepsi'
   return 'Keduanya'
 })
+
+/** True while the client copy for the selected invitation kind has not arrived. */
+const templateTemporary = computed(
+  () => invitation.whatsappTemplates[eventFilter.value].temporary === true,
+)
 
 const domainSummaryHost = computed(() => {
   try {
@@ -212,6 +231,10 @@ const singleWaUrl = computed(() =>
     singlePhone.value.valid && !singlePhone.value.empty ? singlePhone.value.normalized : undefined,
   ),
 )
+
+/** WhatsApp truncates very long `wa.me` links; warn above 2000 encoded characters. */
+const singleWaUrlLength = computed(() => singleWaUrl.value.length)
+const waLengthWarning = computed(() => singleWaUrlLength.value > 2000)
 
 function rememberRecentGuest(name: string): void {
   const clean = name.trim()
@@ -314,7 +337,7 @@ function resetDomain(): void {
 }
 
 function resetTemplate(): void {
-  templateText.value = defaultTemplate
+  templateText.value = defaultTemplates[eventFilter.value]
 }
 
 async function copySingle(kind: 'message' | 'link'): Promise<void> {
@@ -610,6 +633,11 @@ onBeforeUnmount(() => {
               {{ bubbleExpanded ? 'Lihat ringkas' : 'Lihat selengkapnya' }}
             </button>
           </div>
+
+          <p v-if="waLengthWarning" class="gen-alert gen-alert--warn" role="status">
+            Tautan WhatsApp {{ singleWaUrlLength }} karakter — melebihi 2000 dan bisa terpotong.
+            Gunakan “Salin Pesan” lalu tempel di WhatsApp.
+          </p>
         </section>
       </aside>
     </div>
@@ -876,7 +904,10 @@ onBeforeUnmount(() => {
 
         <div class="gen-field">
           <div class="gen-field__row">
-            <label class="gen-label" for="gen-template">Template pesan WhatsApp</label>
+            <label class="gen-label" for="gen-template">
+              Template pesan WhatsApp
+              <span v-if="templateTemporary" class="gen-badge">template sementara</span>
+            </label>
             <button type="button" class="gen-link-btn" @click="resetTemplate">
               Reset ke default
             </button>
@@ -889,9 +920,10 @@ onBeforeUnmount(() => {
           ></textarea>
           <p class="gen-hint">
             Placeholder: <code>&#123;&#123;nama&#125;&#125;</code>,
+            <code>&#123;&#123;link&#125;&#125;</code>,
             <code>&#123;&#123;mempelai&#125;&#125;</code>,
-            <code>&#123;&#123;acara&#125;&#125;</code>,
-            <code>&#123;&#123;link&#125;&#125;</code>.
+            <code>&#123;&#123;acara&#125;&#125;</code>. Jalur akad juga memakai placeholder
+            data undangan (bismillah, ayat, tanggal, waktu, dst.).
           </p>
         </div>
       </div>
@@ -1083,6 +1115,21 @@ onBeforeUnmount(() => {
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--color-ink);
+}
+
+.gen-badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(156, 125, 77, 0.55);
+  background: rgba(156, 125, 77, 0.14);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #7a5a24;
+  vertical-align: middle;
 }
 
 .gen-link-btn {

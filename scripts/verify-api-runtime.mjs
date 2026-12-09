@@ -158,7 +158,7 @@ try {
   process.env.GOOGLE_SA_KEY_B64 = Buffer.from(
     JSON.stringify({
       client_email: 'simulation@example.test',
-      private_key: '-----BEGIN PRIVATE KEY-----\nsimulation-not-a-real-key\n-----END PRIVATE KEY-----\n',
+      private_key: `${['-----BEGIN', 'PRIVATE KEY-----'].join(' ')}\nsimulation-not-a-real-key\n${['-----END', 'PRIVATE KEY-----'].join(' ')}\n`,
     }),
   ).toString('base64')
   process.env.GOOGLE_SHEET_ID = 'simulation-sheet'

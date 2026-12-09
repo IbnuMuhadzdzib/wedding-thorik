@@ -71,7 +71,7 @@ useReveal(sectionRef)
 
 .doa__arabic {
   margin: 0.35rem 0 0;
-  font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+  font-family: var(--font-arabic);
   font-size: 1.45rem;
   line-height: 2;
   color: var(--color-on-dark);

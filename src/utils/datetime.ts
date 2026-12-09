@@ -86,6 +86,17 @@ export function formatScheduleTimeID(schedule: Pick<Schedule, 'dateISO' | 'start
   return formatTimeRangeID(startISO, endISO)
 }
 
+/**
+ * e.g. "Pukul 10.00 WIB"; null when `startTime` is empty so no clock is shown.
+ * The hour/minute digits come from Intl.DateTimeFormat('id-ID').
+ */
+export function formatScheduleClockID(
+  schedule: Pick<Schedule, 'dateISO' | 'startTime' | 'endTime'>,
+): string | null {
+  const time = formatScheduleTimeID(schedule)
+  return time ? `Pukul ${time}` : null
+}
+
 /** e.g. "8 Desember 2026, 11.15" */
 export function formatCommentDateID(iso: string): string {
   return commentDateFormatter.format(new Date(iso))
