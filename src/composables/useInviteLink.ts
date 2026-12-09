@@ -194,6 +194,17 @@ export function formatEventSummary(eventFilter: EventFilter): string {
   return lines.join('\n')
 }
 
+/**
+ * Bidi controls. The message is mostly Indonesian, but starts with Arabic
+ * (`{{bismillah}}`); without a leading LRM, WhatsApp picks an RTL base direction
+ * and right-aligns every line (punctuation and emoji end up on the wrong side).
+ * Arabic runs are isolated so they stay RTL internally without flipping the rest.
+ */
+const LRM = '\u200E'
+const RLI = '\u2067'
+const PDI = '\u2069'
+const isolateRtl = (value: string): string => `${RLI}${value}${PDI}`
+
 export function renderWhatsAppMessage(
   templateText: string,
   params: { guestName: string; link: string; eventFilter: EventFilter },
@@ -210,13 +221,13 @@ export function renderWhatsAppMessage(
     mempelai: couple,
     mempelaiLengkap: coupleFull,
     acara: eventSummary,
-    bismillah: copy.bismillah,
+    bismillah: isolateRtl(copy.bismillah),
     label: invitationLabel(params.eventFilter),
     salamPembuka: copy.salamOpening,
     salamPenutup: copy.salamClosing,
     pembuka: copy.akadIntro,
     ayatIntro: copy.verseIntro,
-    ayat: verse.arabic,
+    ayat: isolateRtl(verse.arabic),
     terjemahan: verse.translation,
     rujukan: verse.source,
     penutup: copy.akadClosing,
@@ -231,7 +242,8 @@ export function renderWhatsAppMessage(
     waktu: formatScheduleTimeID(akad) ?? '',
   }
 
-  return templateText.replace(/\{\{(\w+)\}\}/g, (match, key: string) => tokens[key] ?? match)
+  const rendered = templateText.replace(/\{\{(\w+)\}\}/g, (match, key: string) => tokens[key] ?? match)
+  return `${LRM}${rendered}`
 }
 
 export function buildWhatsAppUrl(message: string, normalizedPhone?: string): string {

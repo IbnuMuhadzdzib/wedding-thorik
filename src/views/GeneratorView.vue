@@ -194,35 +194,34 @@ interface MessageSegment {
 }
 
 /**
- * Splits WhatsApp message text into lines of plain / *bold* segments
- * so it can be rendered safely with {{ }} without v-html.
+ * Splits WhatsApp message text into plain / *bold* segments (newlines kept in the
+ * text) so the whole message renders in ONE bidi paragraph, exactly like WhatsApp.
+ * Rendered with {{ }} only, never v-html.
  */
-function parseWhatsAppLines(text: string): MessageSegment[][] {
-  return text.split('\n').map((line) => {
-    const segments: MessageSegment[] = []
-    const regex = /\*([^*\n]+)\*/g
-    let lastIndex = 0
-    let match: RegExpExecArray | null
+function parseWhatsAppSegments(text: string): MessageSegment[] {
+  const segments: MessageSegment[] = []
+  const regex = /\*([^*\n]+)\*/g
+  let lastIndex = 0
+  let match: RegExpExecArray | null
 
-    while ((match = regex.exec(line)) !== null) {
-      if (match.index > lastIndex) {
-        segments.push({ text: line.slice(lastIndex, match.index), bold: false })
-      }
-      segments.push({ text: match[1] ?? '', bold: true })
-      lastIndex = regex.lastIndex
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push({ text: text.slice(lastIndex, match.index), bold: false })
     }
+    segments.push({ text: match[1] ?? '', bold: true })
+    lastIndex = regex.lastIndex
+  }
 
-    if (lastIndex < line.length) {
-      segments.push({ text: line.slice(lastIndex), bold: false })
-    }
-    if (segments.length === 0) {
-      segments.push({ text: '', bold: false })
-    }
-    return segments
-  })
+  if (lastIndex < text.length) {
+    segments.push({ text: text.slice(lastIndex), bold: false })
+  }
+  if (segments.length === 0) {
+    segments.push({ text: '', bold: false })
+  }
+  return segments
 }
 
-const singleMessageLines = computed(() => parseWhatsAppLines(singleMessage.value))
+const singleMessageSegments = computed(() => parseWhatsAppSegments(singleMessage.value))
 
 const singleDisabledReason = computed(() => {
   if (!domainCheck.value.valid) return domainCheck.value.error ?? 'Domain undangan tidak valid.'
@@ -622,17 +621,10 @@ onBeforeUnmount(() => {
               class="gen-wa-bubble"
               :class="{ 'is-collapsed': !bubbleExpanded }"
             >
-              <p
-                v-for="(line, li) in singleMessageLines"
-                :key="li"
-                class="gen-wa-line"
-              >
-                <template v-for="(seg, si) in line" :key="si">
-                  <strong v-if="seg.bold">{{ seg.text }}</strong>
-                  <template v-else>{{ seg.text }}</template>
-                </template>
-                <br v-if="line.length === 1 && line[0]?.text === ''" />
-              </p>
+              <template v-for="(seg, si) in singleMessageSegments" :key="si">
+                <strong v-if="seg.bold">{{ seg.text }}</strong>
+                <template v-else>{{ seg.text }}</template>
+              </template>
             </div>
 
             <button
@@ -1370,19 +1362,14 @@ onBeforeUnmount(() => {
   font-size: 0.86rem;
   line-height: 1.52;
   overflow-wrap: anywhere;
+  /* One pre-wrap block with plaintext bidi == how WhatsApp lays the message out. */
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
 }
 
 .gen-wa-bubble.is-collapsed {
   max-height: 18rem;
   overflow-y: auto;
-}
-
-.gen-wa-line {
-  margin: 0 0 0.2rem;
-}
-
-.gen-wa-line:last-child {
-  margin-bottom: 0;
 }
 
 .gen-expand-btn {

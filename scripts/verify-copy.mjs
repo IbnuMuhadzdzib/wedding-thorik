@@ -97,6 +97,11 @@ function check(name, fn) {
   }
 }
 
+// Invisible bidi controls (LRM/RLM + isolates) are added by the message renderer
+// so WhatsApp keeps an LTR base direction; strip them for content comparison.
+const BIDI_CONTROLS = /[\u200E\u200F\u2066-\u2069\u202A-\u202E]/g
+const stripBidi = (value) => value.replace(BIDI_CONTROLS, '')
+
 const server = await createServer({ root: process.cwd(), logLevel: 'silent' })
 
 try {
@@ -119,7 +124,7 @@ try {
     })
 
   check('golden: akad message equals the client copy plus the two additions', () => {
-    const actual = sampleMessage().split('\n')
+    const actual = sampleMessage().split('\n').map(stripBidi)
     assert.equal(actual.length, EXPECTED_LINES.length, `line count ${actual.length} !== ${EXPECTED_LINES.length}`)
     for (let i = 0; i < EXPECTED_LINES.length; i++) {
       if (actual[i] !== EXPECTED_LINES[i]) {
@@ -128,6 +133,10 @@ try {
         )
       }
     }
+  })
+
+  check('render: message starts with an LTR mark so WhatsApp keeps LTR base direction', () => {
+    assert.equal(sampleMessage().charCodeAt(0), 0x200e)
   })
 
   check('render: akad message has no unresolved {{placeholders}}', () => {
