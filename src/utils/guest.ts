@@ -63,11 +63,22 @@ export function getGuestInputValue(search: string): string {
 
 /**
  * Parses the ?e= event-filter query parameter.
- * Any value other than "akad" or "resepsi" falls back to "both".
+ * Accepts "akad", "resepsi", or "keduanya"; anything else (incl. empty) falls
+ * back to `fallback` so the caller controls its own default invitation kind.
  */
-export function parseEventFilter(search: string): EventFilter {
+export function parseEventFilter(search: string, fallback: EventFilter = 'both'): EventFilter {
   const raw = new URLSearchParams(search).get('e')?.trim().toLowerCase()
   if (raw === 'akad') return 'akad'
   if (raw === 'resepsi') return 'resepsi'
-  return 'both'
+  if (raw === 'keduanya') return 'both'
+  return fallback
+}
+
+/**
+ * Inverse of `parseEventFilter`: the explicit `?e=` value for a filter.
+ * The generator always writes one, so links keep their meaning if the
+ * default invitation kind changes later.
+ */
+export function eventFilterParam(filter: EventFilter): string {
+  return filter === 'both' ? 'keduanya' : filter
 }

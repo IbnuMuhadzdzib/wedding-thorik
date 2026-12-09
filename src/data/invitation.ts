@@ -164,6 +164,8 @@ export interface Invitation {
   siteUrl: string
   /** Canonical primary wedding datetime (ISO 8601 +07:00). */
   weddingDateISO: string
+  /** Invitation kind used when `?e=` is empty or invalid (page + /generator default). */
+  defaultEvent: EventFilter
   hashtag: string
   groom: Person
   bride: Person
@@ -385,6 +387,7 @@ const akadWhatsappTemplate: WhatsAppTemplateVariant = {
 export const invitation: Invitation = {
   siteUrl: '',
   weddingDateISO: scheduleTargetISO(akadSchedule),
+  defaultEvent: 'akad',
   hashtag: '',
 
   groom: {

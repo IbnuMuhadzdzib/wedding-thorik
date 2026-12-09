@@ -35,7 +35,8 @@ const defaultTemplates: Record<EventFilter, string> = {
 }
 
 function templateStorageKey(filter: EventFilter): string {
-  return `${STORAGE_TEMPLATE_KEY}_${filter}`
+  // Versioned so stale templates in localStorage don't shadow the new defaults.
+  return `${STORAGE_TEMPLATE_KEY}:v2:${filter}`
 }
 
 function readStorage(key: string): string | null {
@@ -96,8 +97,10 @@ function writeRecentGuests(list: string[]): void {
 }
 
 const domainInput = ref(readStorage(STORAGE_DOMAIN_KEY) ?? defaultDomain)
-const eventFilter = ref<EventFilter>('both')
-const templateText = ref(readStorage(templateStorageKey('both')) ?? defaultTemplates.both)
+const eventFilter = ref<EventFilter>(invitation.defaultEvent)
+const templateText = ref(
+  readStorage(templateStorageKey(invitation.defaultEvent)) ?? defaultTemplates[invitation.defaultEvent],
+)
 const activeTab = ref<'single' | 'bulk'>('single')
 const settingsOpen = ref(false)
 
@@ -140,6 +143,13 @@ const eventFilterLabel = computed(() => {
 const templateTemporary = computed(
   () => invitation.whatsappTemplates[eventFilter.value].temporary === true,
 )
+
+/** Human label of the active template, shown in the preview header. */
+const templateLabels: Record<EventFilter, string> = {
+  akad: 'Akad nikah (teks klien)',
+  resepsi: 'Resepsi (template sementara)',
+  both: 'Akad & resepsi (template sementara)',
+}
 
 const domainSummaryHost = computed(() => {
   try {
@@ -600,6 +610,7 @@ onBeforeUnmount(() => {
             </h2>
             <span class="gen-char-count">{{ singleMessageLength }} karakter</span>
           </div>
+          <p class="gen-preview__template">Template: {{ templateLabels[eventFilter] }}</p>
 
           <div class="gen-wa-surface">
             <div v-if="!singleSanitized.name" class="gen-wa-placeholder">
@@ -1321,6 +1332,13 @@ onBeforeUnmount(() => {
   font-size: 0.76rem;
   font-variant-numeric: tabular-nums;
   color: #4b5563;
+}
+
+.gen-preview__template {
+  margin: 0.15rem 0 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #7a5a24;
 }
 
 /* WhatsApp Bubble Preview */

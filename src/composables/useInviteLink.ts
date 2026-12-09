@@ -6,7 +6,7 @@ import {
   type Schedule,
 } from '../data/invitation'
 import { formatDateID, formatScheduleTimeID } from '../utils/datetime'
-import { GUEST_FALLBACK, sanitizeGuestName, type EventFilter } from '../utils/guest'
+import { GUEST_FALLBACK, eventFilterParam, sanitizeGuestName, type EventFilter } from '../utils/guest'
 
 export interface DomainValidation {
   origin: string
@@ -110,7 +110,9 @@ export function normalizeDomainInput(raw: string): DomainValidation {
 }
 
 /**
- * Builds `<domain>/?to=<nama>` (plus optional `&e=akad` / `&e=resepsi`) using URLSearchParams.
+ * Builds `<domain>/?to=<nama>&e=<jenis>` using URLSearchParams. The event kind is
+ * always written explicitly so an already-shared link never changes meaning when
+ * the default event in `invitation.ts` changes.
  */
 export function buildInviteUrl(
   baseOrigin: string,
@@ -122,9 +124,7 @@ export function buildInviteUrl(
   if (guestName) {
     url.searchParams.set('to', guestName)
   }
-  if (eventFilter === 'akad' || eventFilter === 'resepsi') {
-    url.searchParams.set('e', eventFilter)
-  }
+  url.searchParams.set('e', eventFilterParam(eventFilter))
   return url.toString()
 }
 

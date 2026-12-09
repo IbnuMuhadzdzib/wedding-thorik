@@ -22,6 +22,7 @@ const exampleAkad: Schedule = {
 export const exampleInvitation: Invitation = {
   siteUrl: 'https://undangan.example.com',
   weddingDateISO: scheduleTargetISO(exampleAkad),
+  defaultEvent: 'akad',
   hashtag: '#RakaNadiaForever',
 
   groom: {

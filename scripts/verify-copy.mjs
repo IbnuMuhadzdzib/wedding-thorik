@@ -15,7 +15,12 @@ import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 
 import { computeCountdownStage } from '../src/utils/countdown.ts'
-import { GUEST_FALLBACK, parseEventFilter, sanitizeGuestName } from '../src/utils/guest.ts'
+import {
+  GUEST_FALLBACK,
+  eventFilterParam,
+  parseEventFilter,
+  sanitizeGuestName,
+} from '../src/utils/guest.ts'
 
 const GUEST = 'Bapak Contoh'
 const LINK = 'https://contoh.id/?to=Bapak+Contoh&e=akad'
@@ -153,8 +158,18 @@ try {
       assert.equal(parseEventFilter(new URL(url).search), filter)
     }
     assert.equal(parseEventFilter('?e=AKAD'), 'akad')
-    assert.equal(parseEventFilter('?e=unknown'), 'both')
-    assert.equal(parseEventFilter(''), 'both')
+    assert.equal(parseEventFilter('?e=keduanya'), 'both')
+  })
+
+  check('link: e= is always explicit; empty/invalid falls back to defaultEvent', () => {
+    for (const filter of ['akad', 'resepsi', 'both']) {
+      const url = new URL(buildInviteUrl('https://contoh.id', 'Tamu', filter))
+      assert.equal(url.searchParams.get('e'), eventFilterParam(filter))
+    }
+    assert.equal(eventFilterParam('both'), 'keduanya')
+    assert.equal(parseEventFilter('', invitation.defaultEvent), invitation.defaultEvent)
+    assert.equal(parseEventFilter('?e=bogus', invitation.defaultEvent), invitation.defaultEvent)
+    assert.equal(parseEventFilter('?e=keduanya', invitation.defaultEvent), 'both')
   })
 
   check('round-trip: guest name sanitizing is idempotent', () => {

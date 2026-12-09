@@ -30,8 +30,8 @@ const couple = computed(
   () => `${invitation.groom.nickname} & ${invitation.bride.nickname}`,
 )
 
-// Document label follows the invitation kind from `?e=`.
-const label = invitationLabel(parseEventFilter(window.location.search))
+// Document label follows the invitation kind from `?e=` (default from invitation data).
+const label = invitationLabel(parseEventFilter(window.location.search, invitation.defaultEvent))
 
 // Initials come from the couple nicknames in invitation.ts (never hardcoded text).
 const initials = computed(() => {

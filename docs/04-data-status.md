@@ -14,6 +14,7 @@ Status yang digunakan:
 | Field | Keterangan | Status |
 |---|---|---|
 | `weddingDateISO` | ISO tanggal target utama (turunan dari jadwal akad) | sudah diterima |
+| `defaultEvent` | Jenis undangan default saat `?e=` kosong/tidak valid (halaman & `/generator`) | sudah diterima |
 | `copy.*` | Teks undangan verbatim dari klien (bismillah, salam pembuka/penutup, label undangan, paragraf undangan akad, ayat & rujukan, penutup, "Hormat kami", penandatangan). Dipakai section halaman + template pesan | sudah diterima (sebagian; lihat daftar konfirmasi) |
 | `hashtag` | Tagar acara pasangan | belum dari klien |
 | `groom.fullName` | Nama lengkap mempelai pria | sudah diterima |
