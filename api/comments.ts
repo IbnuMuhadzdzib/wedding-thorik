@@ -1,9 +1,9 @@
 import crypto from 'node:crypto'
 
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { JWT } from 'google-auth-library'
+import type { JWT } from 'google-auth-library'
 
-import { sanitizeGuestName } from '../src/utils/guest.ts'
+import { sanitizeGuestName } from './_lib/guestName.js'
 
 const SHEETS_SCOPE = ['https://www.googleapis.com/auth/spreadsheets']
 const MAX_BODY_BYTES = 4096
@@ -61,6 +61,28 @@ let rowsCache: {
 const ipRateMap = new Map<string, number[]>()
 const recentClientIds = new Map<string, number>()
 const IP_HASH_SALT = crypto.randomBytes(16).toString('hex')
+
+/** Concise server-side logging: error name + message only, never env values or credentials. */
+function logError(context: string, err: unknown): void {
+  const name = err instanceof Error ? err.name : 'Error'
+  const message = err instanceof Error ? err.message : String(err)
+  console.error(`[api/comments] ${context}: ${name}: ${message}`)
+}
+
+/**
+ * Loads `google-auth-library` lazily at request time. A module-scope import would
+ * be resolved before any handler code runs, so a load failure could crash the
+ * function instead of returning our own JSON error.
+ */
+async function getJwtCtor(): Promise<typeof import('google-auth-library').JWT> {
+  try {
+    const mod = await import('google-auth-library')
+    return mod.JWT
+  } catch (err) {
+    logError('load google-auth-library', err)
+    throw new Error('google-auth-library unavailable')
+  }
+}
 
 function loadConfig(): ResolvedConfig | null {
   const keyB64 = process.env.GOOGLE_SA_KEY_B64?.trim()
@@ -120,25 +142,22 @@ function loadConfig(): ResolvedConfig | null {
 async function getAccessToken(config: ResolvedConfig): Promise<string> {
   if (cachedFingerprint !== config.configFingerprint) {
     cachedFingerprint = config.configFingerprint
-    cachedJwtClient = new JWT({
-      email: config.creds.client_email,
-      key: config.creds.private_key,
-      scopes: SHEETS_SCOPE,
-    })
+    cachedJwtClient = null
     cachedToken = null
-  }
-
-  if (!cachedJwtClient) {
-    cachedJwtClient = new JWT({
-      email: config.creds.client_email,
-      key: config.creds.private_key,
-      scopes: SHEETS_SCOPE,
-    })
   }
 
   const now = Date.now()
   if (cachedToken && cachedToken.expiresAt - 60_000 > now) {
     return cachedToken.value
+  }
+
+  if (!cachedJwtClient) {
+    const JwtCtor = await getJwtCtor()
+    cachedJwtClient = new JwtCtor({
+      email: config.creds.client_email,
+      key: config.creds.private_key,
+      scopes: SHEETS_SCOPE,
+    })
   }
 
   const res = await cachedJwtClient.getAccessToken()
@@ -409,7 +428,8 @@ async function readJsonBody(
         }
         chunks.push(buf)
       }
-    } catch {
+    } catch (err) {
+      logError('read body', err)
       return { ok: false, status: 400, error: 'Gagal membaca data permintaan.' }
     }
 
@@ -436,6 +456,19 @@ function getQueryParam(req: VercelRequest, key: string): string {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+  try {
+    await route(req, res)
+  } catch (err) {
+    // Last-resort guard: reply with our own JSON instead of a platform crash.
+    logError('unhandled', err)
+    if (!res.headersSent) {
+      res.setHeader('Cache-Control', 'no-store')
+      res.status(503).json({ error: 'Layanan ucapan sedang tidak tersedia.' })
+    }
+  }
+}
+
+async function route(req: VercelRequest, res: VercelResponse): Promise<void> {
   const method = (req.method ?? 'GET').toUpperCase()
 
   if (method !== 'GET' && method !== 'POST') {
@@ -445,8 +478,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return
   }
 
+  // Health check: replies without touching Sheets or any environment variable.
+  if (method === 'GET' && getQueryParam(req, 'ping') === '1') {
+    res.setHeader('Cache-Control', 'no-store')
+    res.status(200).json({ ok: true })
+    return
+  }
+
   const config = loadConfig()
   if (!config) {
+    console.error('[api/comments] config: missing or invalid credentials/sheet id')
     res.setHeader('Cache-Control', 'no-store')
     res.status(503).json({ error: 'Layanan ucapan sedang tidak tersedia.' })
     return
@@ -479,7 +520,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         page,
         pageSize,
       })
-    } catch {
+    } catch (err) {
+      logError('GET list', err)
       res.setHeader('Cache-Control', 'no-store')
       res.status(503).json({ error: 'Gagal memuat daftar ucapan. Silakan coba lagi.' })
     }
@@ -627,7 +669,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         message,
       },
     })
-  } catch {
+  } catch (err) {
+    logError('POST save', err)
     res.status(503).json({ error: 'Gagal menyimpan ucapan. Silakan coba lagi.' })
   }
 }

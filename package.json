@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
@@ -11,7 +14,10 @@
     "check:assets": "node scripts/check-assets.mjs",
     "check:data": "node scripts/check-data.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
+    "check:api-imports": "node scripts/check-api-imports.mjs",
     "verify:nickname": "node scripts/verify-nickname.mjs",
+    "verify:guest": "node scripts/verify-guest-parity.mjs",
+    "verify:api": "node scripts/verify-api-runtime.mjs",
     "verify:phase10": "node scripts/verify-phase10.mjs"
   },
   "dependencies": {
